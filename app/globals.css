@@ -120,3 +120,28 @@ body {
     animation: none;
   }
 }
+
+/* ders notunu yazdır / pdf olarak kaydet: beyaz kâğıt, siyah yazı */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .hl {
+    background: none;
+    color: #111;
+    padding: 0;
+  }
+  .note h3 {
+    color: #111;
+  }
+  .note table,
+  .note tr {
+    border-color: #999;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}

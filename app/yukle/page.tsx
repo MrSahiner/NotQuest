@@ -1,9 +1,18 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import TopicMapView from "@/components/TopicMapView";
+import { ApiError, post } from "@/lib/client";
+import {
+  addBolumler,
+  createCourse,
+  nextHafta,
+  setActiveCourse,
+  useCourses,
+  type Bolum,
+} from "@/lib/courses";
 import { extractPdfText } from "@/lib/pdf";
-import { deleteMap, saveMap, useMaps, type TopicMap } from "@/lib/topicMap";
+import { putText, slicePages } from "@/lib/textStore";
 
 const MAX_MB = 25;
 
@@ -13,22 +22,30 @@ type Step =
   | { kind: "thinking"; pages: number }
   | { kind: "error"; message: string };
 
+type Unite = { baslik: string; sayfalar: string; ozet: string; konular: string[]; canavar: string };
+
 const THINKING = ["konular ayrılıyor", "bölümler sıralanıyor", "canavarlar uyanıyor", "harita çiziliyor"];
+const NEW = "__yeni";
 
 export default function UploadPage() {
+  const router = useRouter();
+  const courses = useCourses() ?? [];
   const input = useRef<HTMLInputElement>(null);
+  const [courseId, setCourseId] = useState<string | null>(null);
+  const [kapsam, setKapsam] = useState<"hafta" | "donem">("hafta");
+  const [hafta, setHafta] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [pickError, setPickError] = useState("");
   const [drag, setDrag] = useState(false);
   const [step, setStep] = useState<Step>({ kind: "idle" });
-  const [activeId, setActiveId] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
-  const maps = useMaps();
-  const active = maps.find((m) => m.id === activeId) ?? null;
 
+  // varsayılan: en son kullanılan ders, hiç ders yoksa yeni ders
+  const selectedId = courseId ?? courses[0]?.id ?? NEW;
+  const course = courses.find((c) => c.id === selectedId);
+  const weekNo = hafta ?? nextHafta(course);
   const busy = step.kind === "reading" || step.kind === "thinking";
 
-  // "düşünüyor" ekranında mesajlar sırayla değişsin
   useEffect(() => {
     if (step.kind !== "thinking") return;
     const t = setInterval(() => setTick((n) => n + 1), 1400);
@@ -46,61 +63,51 @@ export default function UploadPage() {
 
   async function build() {
     if (!file || busy) return;
+    const dosya = file.name.replace(/\.pdf$/i, "");
+    let pdf;
     try {
       setStep({ kind: "reading", done: 0, total: 0 });
-      const pdf = await extractPdfText(file, (done, total) => setStep({ kind: "reading", done, total }));
-      if (pdf.chars < 300) {
-        return setStep({
-          kind: "error",
-          message: "bu pdf'te okunacak metin yok, taranmış olabilir. şimdilik metinli pdf'ler çalışıyor.",
-        });
-      }
-
-      setTick(0);
-      setStep({ kind: "thinking", pages: pdf.pages });
-      const res = await fetch("/api/harita", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: pdf.text }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) return setStep({ kind: "error", message: data.error ?? "bir şeyler ters gitti." });
-
-      const map: TopicMap = {
-        id: crypto.randomUUID(),
-        dosya: file.name.replace(/\.pdf$/i, ""),
-        sayfa: pdf.pages,
-        ders: data.ders,
-        ozet: data.ozet,
-        uniteler: data.uniteler,
-        tarih: new Date().toISOString(),
-      };
-      saveMap(map);
-      setActiveId(map.id);
-      setFile(null);
-      setStep({ kind: "idle" });
-      window.scrollTo({ top: 0 });
+      pdf = await extractPdfText(file, (done, total) => setStep({ kind: "reading", done, total }));
     } catch {
-      setStep({ kind: "error", message: "pdf açılamadı. dosya bozuk ya da şifreli olabilir." });
+      return setStep({ kind: "error", message: "pdf açılamadı. dosya bozuk ya da şifreli olabilir." });
     }
-  }
+    if (pdf.chars < 300) {
+      return setStep({
+        kind: "error",
+        message: "bu pdf'te okunacak metin yok, taranmış olabilir. şimdilik metinli pdf'ler çalışıyor.",
+      });
+    }
 
-  if (active) {
-    return (
-      <>
-        <TopicMapView map={active} />
-        <button disabled className="px-btn mt-6 w-full bg-line py-3 font-bold text-dim">
-          bölümleri oyuna çevir
-        </button>
-        <p className="mt-2 text-center font-mono text-xs text-dim">soru üretme yakında geliyor.</p>
-        <button
-          onClick={() => setActiveId(null)}
-          className="mt-6 w-full font-mono text-sm text-dim underline underline-offset-4"
-        >
-          başka not yükle
-        </button>
-      </>
-    );
+    setTick(0);
+    setStep({ kind: "thinking", pages: pdf.pages });
+    try {
+      if (kapsam === "hafta") {
+        const data = await post<{ ders: string; unite: Unite }>("/api/harita", { text: pdf.text, mod: "hafta" });
+        const c = course ?? createCourse(data.ders);
+        const b: Bolum = { id: crypto.randomUUID(), hafta: weekNo, dosya, metin: true, ...data.unite, sayfalar: data.unite.sayfalar || `1–${pdf.pages}` };
+        await putText(b.id, pdf.text);
+        addBolumler(c.id, [b], data.ders);
+        setActiveCourse(c.id);
+      } else {
+        const data = await post<{ ders: string; ozet: string; uniteler: Unite[] }>("/api/harita", {
+          text: pdf.text,
+          mod: "donem",
+        });
+        const c = course ?? createCourse(data.ders, data.ozet);
+        const start = nextHafta(course);
+        const bolumler: Bolum[] = [];
+        for (const [i, u] of data.uniteler.entries()) {
+          const b: Bolum = { id: crypto.randomUUID(), hafta: start + i, dosya, metin: true, ...u };
+          await putText(b.id, slicePages(pdf.text, u.sayfalar));
+          bolumler.push(b);
+        }
+        addBolumler(c.id, bolumler, data.ders, data.ozet);
+        setActiveCourse(c.id);
+      }
+      router.push("/");
+    } catch (e) {
+      setStep({ kind: "error", message: e instanceof ApiError ? e.message : "bir şeyler ters gitti, bir daha dene." });
+    }
   }
 
   return (
@@ -114,6 +121,48 @@ export default function UploadPage() {
         </h1>
       </header>
 
+      {/* 1. ders */}
+      <p className="font-mono text-xs text-dim">1 · hangi ders?</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {courses.map((c) => (
+          <Chip key={c.id} on={selectedId === c.id} onClick={() => (setCourseId(c.id), setHafta(null))} disabled={busy}>
+            {c.ders}
+          </Chip>
+        ))}
+        <Chip on={selectedId === NEW} onClick={() => (setCourseId(NEW), setHafta(null))} disabled={busy}>
+          ＋ yeni ders
+        </Chip>
+      </div>
+      {selectedId === NEW && (
+        <p className="mt-2 font-mono text-[11px] text-dim">dersin adını yapay zeka slayttan çıkaracak.</p>
+      )}
+
+      {/* 2. kapsam */}
+      <p className="mt-7 font-mono text-xs text-dim">2 · ne yüklüyorsun?</p>
+      <div className="mt-2 grid grid-cols-2 gap-3">
+        <Option on={kapsam === "hafta"} onClick={() => setKapsam("hafta")} disabled={busy} title="bir haftanın slaytı" sub="haritaya tek durak eklenir" />
+        <Option on={kapsam === "donem"} onClick={() => setKapsam("donem")} disabled={busy} title="tüm dönem notu" sub="bölümlere ayrılır" />
+      </div>
+      {kapsam === "hafta" && (
+        <div className="mt-3 flex items-center justify-between border-[3px] border-line bg-panel px-4 py-2">
+          <span className="font-bold">hafta</span>
+          <div className="flex items-center gap-4">
+            <button disabled={busy || weekNo <= 1} onClick={() => setHafta(weekNo - 1)} className="px-2 text-2xl text-dim" aria-label="önceki hafta">
+              −
+            </button>
+            <span className="w-8 text-center text-2xl font-bold">{weekNo}</span>
+            <button disabled={busy || weekNo >= 20} onClick={() => setHafta(weekNo + 1)} className="px-2 text-2xl text-dim" aria-label="sonraki hafta">
+              ＋
+            </button>
+          </div>
+        </div>
+      )}
+      {kapsam === "hafta" && course?.bolumler.some((b) => b.hafta === weekNo) && (
+        <p className="mt-2 font-mono text-[11px] text-hl">{weekNo}. hafta zaten var, yenisiyle değiştirilecek.</p>
+      )}
+
+      {/* 3. pdf */}
+      <p className="mt-7 font-mono text-xs text-dim">3 · pdf</p>
       <button
         type="button"
         disabled={busy}
@@ -128,12 +177,12 @@ export default function UploadPage() {
           setDrag(false);
           pick(e.dataTransfer.files[0]);
         }}
-        className={`flex w-full flex-col items-center justify-center gap-3 border-[3px] border-dashed px-6 py-14 text-center ${
+        className={`mt-2 flex w-full flex-col items-center justify-center gap-2 border-[3px] border-dashed px-6 py-10 text-center ${
           drag ? "border-hl bg-hl/5" : "border-line bg-panel"
         }`}
       >
-        <span className="text-5xl leading-none">＋</span>
-        <span className="text-lg font-bold">slayt ya da ders notu (pdf)</span>
+        <span className="text-4xl leading-none">＋</span>
+        <span className="text-lg font-bold">{kapsam === "hafta" ? "haftanın slaytı (pdf)" : "dönemin notu (pdf)"}</span>
         <span className="font-mono text-xs text-dim">en fazla {MAX_MB} mb</span>
       </button>
       <input
@@ -157,7 +206,7 @@ export default function UploadPage() {
 
           {step.kind === "idle" || step.kind === "error" ? (
             <button onClick={build} className="px-btn mt-4 w-full bg-hl py-3 font-bold text-bg">
-              konu haritası çıkar
+              {kapsam === "hafta" ? `${weekNo}. haftayı haritaya ekle` : "bölümlere ayır"}
             </button>
           ) : (
             <Progress step={step} tick={tick} />
@@ -166,32 +215,24 @@ export default function UploadPage() {
           {step.kind === "error" && <p className="mt-3 font-mono text-sm text-red">{step.message}</p>}
         </div>
       )}
-
-      {!file && maps.length > 0 && (
-        <section className="mt-10">
-          <p className="font-mono text-xs text-dim">haritaların</p>
-          <ul className="mt-2 divide-y-[3px] divide-line border-[3px] border-line bg-panel">
-            {maps.map((m) => (
-              <li key={m.id} className="flex items-center">
-                <button onClick={() => setActiveId(m.id)} className="min-w-0 flex-1 px-4 py-3 text-left">
-                  <p className="truncate font-bold">{m.ders}</p>
-                  <p className="font-mono text-[11px] text-dim">
-                    {m.sayfa} sayfa · {m.uniteler.length} bölüm
-                  </p>
-                </button>
-                <button
-                  onClick={() => deleteMap(m.id)}
-                  aria-label={`${m.ders} haritasını sil`}
-                  className="px-4 py-3 font-mono text-xs text-dim"
-                >
-                  sil
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </>
+  );
+}
+
+function Chip({ on, children, ...rest }: { on: boolean; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button {...rest} className={`border-[3px] px-3 py-1.5 font-mono text-xs ${on ? "border-hl text-hl" : "border-line text-dim"}`}>
+      {children}
+    </button>
+  );
+}
+
+function Option({ on, title, sub, ...rest }: { on: boolean; title: string; sub: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button {...rest} className={`border-[3px] p-3 text-left ${on ? "border-hl bg-hl/5" : "border-line bg-panel"}`}>
+      <p className={`font-bold ${on ? "text-hl" : ""}`}>{title}</p>
+      <p className="mt-1 font-mono text-[11px] text-dim">{sub}</p>
+    </button>
   );
 }
 
@@ -214,9 +255,7 @@ function Progress({ step, tick }: { step: Step; tick: number }) {
             : "pdf açılıyor"
           : `${THINKING[tick % THINKING.length]}…`}
       </p>
-      {step.kind === "thinking" && (
-        <p className="mt-1 font-mono text-xs text-dim">{step.pages} sayfa yapay zekada</p>
-      )}
+      {step.kind === "thinking" && <p className="mt-1 font-mono text-xs text-dim">{step.pages} sayfa yapay zekada</p>}
     </div>
   );
 }

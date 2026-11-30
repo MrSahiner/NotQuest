@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import TopicMapView from "@/components/TopicMapView";
-import { useMaps } from "@/lib/topicMap";
+import CourseView from "@/components/CourseView";
+import { getActiveCourse, setActiveCourse, useCourses } from "@/lib/courses";
 
-// Ana sayfa: kullanıcının yüklediği haritalar. Hiç yoksa yükleme çağrısı.
+// Ana sayfa: kullanıcının dersleri. Hiç yoksa yükleme çağrısı.
 export default function HomeMaps() {
-  const maps = useMaps();
+  const courses = useCourses();
   const [selected, setSelected] = useState<string | null>(null);
-  const active = maps.find((m) => m.id === selected) ?? maps[0];
+
+  if (courses === null) return <div className="h-14" />; // cihaz verisi okunuyor
+  const preferred = selected ?? getActiveCourse();
+  const active = courses.find((c) => c.id === preferred) ?? courses[0];
 
   if (!active) {
     return (
@@ -21,22 +24,25 @@ export default function HomeMaps() {
 
   return (
     <>
-      {maps.length > 1 && (
+      {courses.length > 1 && (
         <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1">
-          {maps.map((m) => (
+          {courses.map((c) => (
             <button
-              key={m.id}
-              onClick={() => setSelected(m.id)}
+              key={c.id}
+              onClick={() => {
+                setSelected(c.id);
+                setActiveCourse(c.id);
+              }}
               className={`shrink-0 border-[3px] px-3 py-1.5 font-mono text-xs ${
-                m.id === active.id ? "border-hl text-hl" : "border-line text-dim"
+                c.id === active.id ? "border-hl text-hl" : "border-line text-dim"
               }`}
             >
-              {m.ders}
+              {c.ders}
             </button>
           ))}
         </div>
       )}
-      <TopicMapView key={active.id} map={active} label="dersim" />
+      <CourseView key={active.id} course={active} />
     </>
   );
 }
