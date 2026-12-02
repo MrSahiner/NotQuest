@@ -196,6 +196,11 @@ export default function UploadPage() {
         }}
       />
 
+      <p className="mt-3 font-mono text-[11px] leading-relaxed text-dim">
+        pdf&apos;in kendisi yüklenmez; sadece içindeki metin yapay zekaya (google gemini) gider. ücretsiz sürümde bu metin
+        google&apos;ın hizmetini geliştirmek için kullanılabilir, o yüzden kişisel bilgi içeren dosya yükleme.
+      </p>
+
       {pickError && <p className="mt-4 font-mono text-sm text-red">{pickError}</p>}
 
       {file && (

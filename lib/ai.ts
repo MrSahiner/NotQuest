@@ -21,8 +21,11 @@ export class AiError extends Error {
   }
 }
 
-// Model bulunamazsa (eski/kaldırılmış ad) denenecek takma adlar; Google bunları güncel modele yönlendiriyor.
-const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
+// Model bulunamazsa ya da kotası dolarsa denenecek yedek modeller (GEMINI_YEDEK_MODELLER ile değiştirilebilir).
+const FALLBACK_MODELS = (process.env.GEMINI_YEDEK_MODELLER || "gemini-flash-lite-latest,gemini-flash-latest")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Google'ın hata gövdesinden okunabilir kısa mesaj (anahtar ya da proje bilgisi içermez). */
@@ -88,8 +91,9 @@ export async function generate(task: Task, prompt: string, text: string, schema?
       if (last.status === 400 && !keyProblem) continue;
       break;
     }
-    // sadece "model yok" durumunda takma ada geç
-    if (!last.ok && last.status === 404) continue;
+    // "model yok" (404) ya da bu modelin ücretsiz kotası dolduysa (429) sıradaki modele geç:
+    // ücretsiz limitler model başına ayrı sayılıyor.
+    if (!last.ok && (last.status === 404 || last.status === 429)) continue;
     break;
   }
 
