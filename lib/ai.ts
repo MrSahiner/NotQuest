@@ -21,43 +21,92 @@ export class AiError extends Error {
   }
 }
 
-/** Gemini'ye istek atar, düz metin cevabı döndürür. schema verilirse JSON ister. */
+// Model bulunamazsa (eski/kaldırılmış ad) denenecek takma adlar; Google bunları güncel modele yönlendiriyor.
+const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Google'ın hata gövdesinden okunabilir kısa mesaj (anahtar ya da proje bilgisi içermez). */
+function googleMessage(body: string): string {
+  try {
+    const e = JSON.parse(body)?.error;
+    return [e?.status, e?.message].filter(Boolean).join(": ").slice(0, 200);
+  } catch {
+    return body.slice(0, 200);
+  }
+}
+
+type Attempt = { ok: true; text: string } | { ok: false; status: number; message: string };
+
+async function once(model: string, key: string, body: unknown): Promise<Attempt> {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify(body),
+  });
+  if (res.ok) {
+    const data = await res.json();
+    const parts: Array<{ text?: string }> = data?.candidates?.[0]?.content?.parts ?? [];
+    return { ok: true, text: parts.map((p) => p.text ?? "").join("") };
+  }
+  return { ok: false, status: res.status, message: googleMessage(await res.text()) };
+}
+
+/** Gemini'ye istek atar, düz metin cevabı döndürür. schema verilirse JSON ister.
+ *  Geçici hatalarda (5xx) bekleyip yeniden dener, model bulunamazsa takma adlara geçer. */
 export async function generate(task: Task, prompt: string, text: string, schema?: object): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AiError("sunucuda yapay zeka anahtarı ayarlı değil.", 500);
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelFor(task)}:generateContent`;
+  const contents = [{ role: "user", parts: [{ text: `${prompt}\n\n---\n${text}` }] }];
   // Gemini'nin yapılandırılmış çıktı ayarı sürümler arasında değişti; sırayla deniyoruz.
   const configs: Array<Record<string, unknown> | undefined> = schema
     ? [
-        { responseFormat: { text: { mimeType: "application/json", schema } } },
         { responseMimeType: "application/json", responseJsonSchema: schema },
+        { responseFormat: { text: { mimeType: "application/json", schema } } },
+        { responseMimeType: "application/json" },
         undefined,
       ]
     : [undefined];
 
-  let lastError = "";
-  for (const generationConfig of configs) {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: `${prompt}\n\n---\n${text}` }] }],
-        ...(generationConfig ? { generationConfig } : {}),
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const parts: Array<{ text?: string }> = data?.candidates?.[0]?.content?.parts ?? [];
-      return parts.map((p) => p.text ?? "").join("");
+  const models = [modelFor(task), ...FALLBACK_MODELS.filter((m) => m !== modelFor(task))];
+  let last: Attempt = { ok: false, status: 0, message: "" };
+
+  for (const model of models) {
+    for (const generationConfig of configs) {
+      const body = { contents, ...(generationConfig ? { generationConfig } : {}) };
+      for (let retry = 0; retry < 3; retry++) {
+        last = await once(model, key, body);
+        if (last.ok) return last.text;
+        if (last.status >= 500 && retry < 2) {
+          await sleep(1200 * (retry + 1)); // geçici hata: bekle, tekrar dene
+          continue;
+        }
+        break;
+      }
+      // 400 ve istek biçimiyle ilgiliyse bir sonraki ayarla dene; anahtar hatasıysa dur
+      const keyProblem = /api key|API_KEY|permission|PERMISSION_DENIED|billing/i.test(last.message);
+      if (last.status === 400 && !keyProblem) continue;
+      break;
     }
-    lastError = `${res.status} ${(await res.text()).slice(0, 300)}`;
-    // 400 = istek biçimi kabul edilmedi → bir sonraki ayarla dene. Diğer hatalarda dur.
-    if (res.status !== 400) break;
+    // sadece "model yok" durumunda takma ada geç
+    if (!last.ok && last.status === 404) continue;
+    break;
   }
-  console.error(`gemini hatası (${task}):`, lastError);
-  if (lastError.startsWith("429")) throw new AiError("çok yoğunuz, biraz sonra tekrar dene.", 429);
-  throw new AiError("yapay zekaya ulaşılamadı, bir daha dene.", 502);
+
+  console.error(`gemini hatası (${task}, ${modelFor(task)}):`, last.status, last.message);
+  if (last.status === 429) throw new AiError("çok yoğunuz, biraz sonra tekrar dene.", 429);
+  if (/api key|API_KEY/i.test(last.message)) throw new AiError("yapay zeka anahtarı geçersiz (sunucu ayarı).", 502);
+  if (/PERMISSION_DENIED|billing/i.test(last.message)) throw new AiError("yapay zeka hesabında izin/fatura sorunu var (sunucu ayarı).", 502);
+  throw new AiError(`yapay zekaya ulaşılamadı (hata ${last.status || "bağlantı"}), bir daha dene.`, 502);
+}
+
+/** Kısa bir deneme isteği: /api/durum için. */
+export async function ping(): Promise<{ ok: boolean; model: string; status?: number; message?: string }> {
+  const key = process.env.GEMINI_API_KEY;
+  const model = modelFor("harita");
+  if (!key) return { ok: false, model, message: "GEMINI_API_KEY ayarlı değil" };
+  const r = await once(model, key, { contents: [{ role: "user", parts: [{ text: "sadece 'tamam' yaz" }] }] });
+  return r.ok ? { ok: true, model } : { ok: false, model, status: r.status, message: r.message };
 }
 
 /** Model cevabındaki JSON'u ayıklar (kod bloğu ya da öndeki/arkadaki metinle gelse bile). */
