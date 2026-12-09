@@ -13,7 +13,7 @@ import {
   type Bolum,
   type Course,
 } from "@/lib/courses";
-import { CAN_CARPANI, clearCourseRovans, useRovans } from "@/lib/rovans";
+import { clearCourseRovans, ROVANS_DONUS, useRovans } from "@/lib/rovans";
 
 export const ZORLUK = [
   { id: "kolay", label: "kolay", hp: 3, sub: "tanım" },
@@ -257,7 +257,7 @@ function RovansLink({ courseId, boss }: { courseId: string; boss: "vize" | "fina
       <p className="mt-0.5 font-bold">
         yanlış yaptığın {r.sorular.length} soruyla savaş ▸
       </p>
-      <p className="font-mono text-[10px] text-dim">boss öfkeli döner · {CAN_CARPANI === 2 ? "iki kat" : `${CAN_CARPANI}×`} can</p>
+      <p className="font-mono text-[10px] text-dim">{ROVANS_DONUS}</p>
     </Link>
   );
 }

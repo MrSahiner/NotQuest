@@ -2,12 +2,25 @@
 
 // Rövanş: final boss (vize ya da final) seni yenerse, sadece yanlış yaptığın sorularla yeniden savaşırsın.
 // Oylamalar: gün 12 rövanş (4/4), gün 14 "sen seç" (6'ya 1): rövanş haritada bekler, ne zaman gireceğine sen karar verirsin.
-// Gün 16 oylamasında (rövanşta boss nasıl dönsün?) "öfkeli · iki kat can" önde. Sonuç farklı çıkarsa sadece CAN_CARPANI değişir.
+// Gün 16 oylaması (rövanşta boss nasıl dönsün?): sonuç gelince sadece DONUS değişir; can, boss adı ve metinler ondan gelir.
 
 import { useSyncExternalStore } from "react";
 import type { BattleQuestion } from "@/components/BossBattle";
 
-export const CAN_CARPANI = 2; // aynı = 1, yaralı = 0.5, öfkeli = 2
+export type Donus = "ayni" | "yarali" | "ofkeli";
+export const DONUS: Donus = "ofkeli";
+
+const DONUSLER: Record<Donus, { carpan: number; sifat: string; can: string }> = {
+  ayni: { carpan: 1, sifat: "", can: "aynı canla" },
+  yarali: { carpan: 0.5, sifat: "yaralı", can: "yarı canla" },
+  ofkeli: { carpan: 2, sifat: "öfkeli", can: "iki kat canla" },
+};
+
+export const CAN_CARPANI = DONUSLER[DONUS].carpan;
+/** Rövanştaki boss'un adının önüne gelen sıfat ("öfkeli final boss"); "aynı"da boş. */
+export const ROVANS_SIFAT = DONUSLER[DONUS].sifat;
+/** "boss öfkeli döner: iki kat canla" gibi kısa açıklama. */
+export const ROVANS_DONUS = `boss ${ROVANS_SIFAT ? `${ROVANS_SIFAT} ` : "aynen "}döner · ${DONUSLER[DONUS].can}`;
 
 export type Rovans = {
   sorular: BattleQuestion[];

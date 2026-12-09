@@ -8,7 +8,7 @@ import BossBattle, { type BattleQuestion } from "@/components/BossBattle";
 import { ZORLUK } from "@/components/CourseView";
 import { ApiError, cacheDel, cacheGet, cacheSet, post } from "@/lib/client";
 import { markTemiz, useCourses } from "@/lib/courses";
-import { CAN_CARPANI, clearRovans, saveRovans, useRovans, type Rovans } from "@/lib/rovans";
+import { CAN_CARPANI, clearRovans, ROVANS_DONUS, ROVANS_SIFAT, saveRovans, useRovans, type Rovans } from "@/lib/rovans";
 import { loadTargetText, resolveTarget } from "@/lib/target";
 
 const LOADING = ["slayt okunuyor", "sorular yazılıyor", "çeldiriciler hazırlanıyor", "boss ısınıyor"];
@@ -123,7 +123,7 @@ export default function SavasClient() {
       <BossBattle
         key={`r${rematchRun}`}
         title={target.title}
-        boss={`öfkeli ${target.boss}`}
+        boss={ROVANS_SIFAT ? `${ROVANS_SIFAT} ${target.boss}` : target.boss}
         color={target.color}
         questions={aktif.sorular}
         hp={Math.max(1, Math.round((rz.hp + 2) * CAN_CARPANI))}
@@ -202,8 +202,7 @@ function RovansKutusu({ count, onNow }: { count: number; onNow: () => void }) {
     <div className="border-[3px] border-red bg-panel p-4 text-left">
       <p className="font-mono text-xs text-red">rövanş hazır</p>
       <p className="mt-1 leading-snug">
-        sadece yanlış yaptığın {count || ""} soruyla. boss öfkeli döner:{" "}
-        <span className="font-bold">{CAN_CARPANI === 2 ? "iki kat can" : `${CAN_CARPANI}× can`}</span>.
+        sadece yanlış yaptığın {count || ""} soruyla. <span className="font-bold">{ROVANS_DONUS}</span>.
       </p>
       <p className="mt-1 font-mono text-[11px] text-dim">ne zaman gireceğine sen karar ver; rövanş haritada bekler.</p>
       <div className="mt-4 grid gap-3">
