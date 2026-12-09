@@ -217,7 +217,8 @@ export default function BossBattle({
   );
 }
 
-function SeriSatiri() {
+/** Kazanma ekranındaki seri satırı (klasik soru ekranı da kullanıyor). */
+export function SeriSatiri() {
   const seri = useSeri();
   if (!seri || seri.gun === 0) return null;
   return (

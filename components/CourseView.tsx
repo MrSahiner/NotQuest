@@ -13,6 +13,7 @@ import {
   type Bolum,
   type Course,
 } from "@/lib/courses";
+import { KLASIK, adetFor } from "@/lib/klasik";
 import { CAN_CARPANI, clearCourseRovans, useRovans } from "@/lib/rovans";
 
 export const ZORLUK = [
@@ -245,6 +246,24 @@ function ZorlukLinks({ href }: { href: (z: string) => string }) {
   );
 }
 
+function KlasikLinks({ href, big = false }: { href: (z: string) => string; big?: boolean }) {
+  return (
+    <>
+      <p className="mt-5 font-mono text-xs text-dim">klasik soru · yazılı cevap, yapay zeka puanlar</p>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {KLASIK.map((z) => (
+          <Link key={z.id} href={href(z.id)} className="border-[3px] border-line bg-bg py-2.5 text-center">
+            <p className="font-bold">{z.label}</p>
+            <p className="font-mono text-[10px] text-dim">
+              {adetFor(z, big)} soru · {z.sub}
+            </p>
+          </Link>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function RovansLink({ courseId, boss }: { courseId: string; boss: "vize" | "final" }) {
   const r = useRovans(courseId, boss);
   if (!r) return null;
@@ -303,6 +322,7 @@ function BolumSheet({ course, bolum, index, onClose }: { course: Course; bolum: 
       {bolum.metin ? (
         <>
           <ZorlukLinks href={(z) => `/savas?d=${course.id}&b=${bolum.id}&z=${z}`} />
+          <KlasikLinks href={(z) => `/klasik?d=${course.id}&b=${bolum.id}&z=${z}`} />
           <NotLinks href={(m) => `/not?d=${course.id}&b=${bolum.id}&m=${m}`} />
         </>
       ) : (
@@ -365,6 +385,7 @@ function VizeSheet({ course, onClose }: { course: Course; onClose: () => void })
             <>
               <RovansLink courseId={course.id} boss="vize" />
               <ZorlukLinks href={(z) => `/savas?d=${course.id}&b=vize&z=${z}`} />
+              <KlasikLinks big href={(z) => `/klasik?d=${course.id}&b=vize&z=${z}`} />
             </>
           ) : (
             <p className="mt-5 font-mono text-xs text-dim">seçtiğin haftaların metni cihazda yok; pdf&apos;leri yeniden yükle.</p>
@@ -385,6 +406,7 @@ function FinalSheet({ course, onClose }: { course: Course; onClose: () => void }
         <>
           <RovansLink courseId={course.id} boss="final" />
           <ZorlukLinks href={(z) => `/savas?d=${course.id}&b=final&z=${z}`} />
+          <KlasikLinks big href={(z) => `/klasik?d=${course.id}&b=final&z=${z}`} />
           <NotLinks href={(m) => `/not?d=${course.id}&b=final&m=${m}`} />
         </>
       ) : (
