@@ -13,6 +13,7 @@ import {
   type Bolum,
   type Course,
 } from "@/lib/courses";
+import { CAN_CARPANI, clearCourseRovans, useRovans } from "@/lib/rovans";
 
 export const ZORLUK = [
   { id: "kolay", label: "kolay", hp: 3, sub: "tanım" },
@@ -34,6 +35,8 @@ export default function CourseView({ course }: { course: Course }) {
   const topicCount = course.bolumler.reduce((n, b) => n + b.konular.length, 0);
   const done = course.temiz;
   const vizeList = bossBolumler(course, "vize");
+  const vizeRovans = useRovans(course.id, "vize");
+  const finalRovans = useRovans(course.id, "final");
 
   return (
     <section>
@@ -106,6 +109,7 @@ export default function CourseView({ course }: { course: Course }) {
           title="vize"
           sub={vizeList.length ? `final boss · ${weeksLabel(vizeList)}` : "final boss · haftalarını seç"}
           cleared={done.includes("vize")}
+          rovans={!!vizeRovans}
           onClick={() => setSheet({ kind: "vize" })}
           color="#ff5454"
         />
@@ -113,6 +117,7 @@ export default function CourseView({ course }: { course: Course }) {
           title="final"
           sub="final boss · tüm haftalar"
           cleared={done.includes("final")}
+          rovans={!!finalRovans}
           onClick={() => setSheet({ kind: "final" })}
           color="#b15cff"
         />
@@ -120,7 +125,10 @@ export default function CourseView({ course }: { course: Course }) {
 
       <button
         onClick={() => {
-          if (confirm(`"${course.ders}" dersini ve bütün haftalarını silmek istiyor musun?`)) deleteCourse(course.id);
+          if (confirm(`"${course.ders}" dersini ve bütün haftalarını silmek istiyor musun?`)) {
+            clearCourseRovans(course.id);
+            deleteCourse(course.id);
+          }
         }}
         className="mt-6 font-mono text-xs text-dim underline underline-offset-4"
       >
@@ -142,7 +150,21 @@ function weeksLabel(list: Bolum[]) {
   return contiguous && w.length > 1 ? `${w[0]}–${w[w.length - 1]}. haftalar` : `${w.join(", ")}. hafta`;
 }
 
-function BossNode({ title, sub, cleared, onClick, color }: { title: string; sub: string; cleared: boolean; onClick: () => void; color: string }) {
+function BossNode({
+  title,
+  sub,
+  cleared,
+  rovans,
+  onClick,
+  color,
+}: {
+  title: string;
+  sub: string;
+  cleared: boolean;
+  rovans: boolean;
+  onClick: () => void;
+  color: string;
+}) {
   return (
     <li className="relative py-3">
       <button onClick={onClick} className="flex w-full items-center gap-4 text-left">
@@ -153,6 +175,7 @@ function BossNode({ title, sub, cleared, onClick, color }: { title: string; sub:
           <p className="font-mono text-[11px] text-dim">{sub}</p>
           <p className="text-lg font-bold text-hl">
             {title} {cleared && <span className="font-mono text-xs text-green">yenildi ✓</span>}
+            {rovans && <span className="ml-1 border-2 border-red px-1.5 py-0.5 align-middle font-mono text-[10px] text-red">rövanş hazır</span>}
           </p>
         </div>
         <span className="font-mono text-xs text-hl">▸</span>
@@ -219,6 +242,23 @@ function ZorlukLinks({ href }: { href: (z: string) => string }) {
         ))}
       </div>
     </>
+  );
+}
+
+function RovansLink({ courseId, boss }: { courseId: string; boss: "vize" | "final" }) {
+  const r = useRovans(courseId, boss);
+  if (!r) return null;
+  return (
+    <Link
+      href={`/savas?d=${courseId}&b=${boss}&z=${r.zorluk}&r=1`}
+      className="px-btn mt-5 block border-red bg-bg p-3"
+    >
+      <p className="font-mono text-[11px] text-red">rövanş hazır · seni yenmişti</p>
+      <p className="mt-0.5 font-bold">
+        yanlış yaptığın {r.sorular.length} soruyla savaş ▸
+      </p>
+      <p className="font-mono text-[10px] text-dim">boss öfkeli döner · {CAN_CARPANI === 2 ? "iki kat" : `${CAN_CARPANI}×`} can</p>
+    </Link>
   );
 }
 
@@ -322,7 +362,10 @@ function VizeSheet({ course, onClose }: { course: Course; onClose: () => void })
               vize kapsamını kaydet ({picked.length} hafta)
             </button>
           ) : usable.length ? (
-            <ZorlukLinks href={(z) => `/savas?d=${course.id}&b=vize&z=${z}`} />
+            <>
+              <RovansLink courseId={course.id} boss="vize" />
+              <ZorlukLinks href={(z) => `/savas?d=${course.id}&b=vize&z=${z}`} />
+            </>
           ) : (
             <p className="mt-5 font-mono text-xs text-dim">seçtiğin haftaların metni cihazda yok; pdf&apos;leri yeniden yükle.</p>
           )}
@@ -340,6 +383,7 @@ function FinalSheet({ course, onClose }: { course: Course; onClose: () => void }
       <SheetHead color="#b15cff" small="final boss · tüm haftalar" title="final" extra={`${course.bolumler.length} hafta`} onClose={onClose} />
       {usable.length ? (
         <>
+          <RovansLink courseId={course.id} boss="final" />
           <ZorlukLinks href={(z) => `/savas?d=${course.id}&b=final&z=${z}`} />
           <NotLinks href={(m) => `/not?d=${course.id}&b=final&m=${m}`} />
         </>

@@ -2,6 +2,7 @@ import { APP_NAME } from "@/lib/config";
 import { DEMO_COURSE } from "@/lib/demo";
 import CourseMap from "./CourseMap";
 import HomeMaps from "./HomeMaps";
+import SeriRozet from "@/components/SeriRozet";
 
 export default function Home() {
   return (
@@ -12,6 +13,7 @@ export default function Home() {
         <p className="mt-3 text-lg text-dim">
           her ünite bir bölüm. <span className="hl">son durak vize.</span>
         </p>
+        <SeriRozet />
       </header>
 
       <HomeMaps />

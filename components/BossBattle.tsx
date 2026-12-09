@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Boss from "@/components/Boss";
 import HpBar from "@/components/HpBar";
+import { recordWin, useSeri } from "@/lib/seri";
 
 export type BattleQuestion = {
   q: string;
@@ -25,6 +26,9 @@ type Props = {
   onWin?: () => void;
   winText?: string;
   onNewQuestions?: () => void; // "yeni sorular" (yapay zekayla yeniden üret)
+  onLose?: (wrong: BattleQuestion[]) => void; // yanlış yapılan sorular (rövanş için)
+  loseActions?: ReactNode; // yenilince "tekrar savaş" yerine gösterilir
+  recycle?: boolean; // rövanş: doğru bilinen soru da sıranın sonuna döner, boss canı soru sayısından fazla olabilir
 };
 
 const HEARTS = 3;
@@ -42,8 +46,11 @@ export default function BossBattle({
   onWin,
   winText,
   onNewQuestions,
+  onLose,
+  loseActions,
+  recycle = false,
 }: Props) {
-  const maxHp = Math.min(maxHpProp ?? questions.length, questions.length);
+  const maxHp = recycle ? Math.max(1, maxHpProp ?? questions.length) : Math.min(maxHpProp ?? questions.length, questions.length);
   // yanlış bilinen soru sıranın sonuna geri döner
   const [queue, setQueue] = useState<BattleQuestion[]>(questions);
   const [hp, setHp] = useState(maxHp);
@@ -53,6 +60,7 @@ export default function BossBattle({
   const [hit, setHit] = useState(0);
   const [hurt, setHurt] = useState(0);
   const [phase, setPhase] = useState<Phase>("play");
+  const wrong = useRef<BattleQuestion[]>([]);
 
   const q = queue[0];
 
@@ -62,8 +70,9 @@ export default function BossBattle({
     if (correct) {
       const next = hp - 1;
       setHp(next);
-      setQueue((qs) => qs.slice(1));
+      setQueue((qs) => (recycle ? [...qs.slice(1), qs[0]] : qs.slice(1)));
       if (next <= 0) {
+        recordWin();
         onWin?.();
         setPhase("won");
       }
@@ -71,7 +80,10 @@ export default function BossBattle({
       const left = hearts - 1;
       setHearts(left);
       setQueue((qs) => [...qs.slice(1), qs[0]]);
-      if (left <= 0) setPhase("lost");
+      if (left <= 0) {
+        onLose?.(wrong.current);
+        setPhase("lost");
+      }
     }
   }
 
@@ -83,6 +95,7 @@ export default function BossBattle({
       setHit((n) => n + 1);
       setTimeout(() => advance(true), 700);
     } else {
+      wrong.current = [...wrong.current, q];
       setHurt((n) => n + 1);
       // açıklama varsa okusun diye bekle, yoksa kısa süre sonra devam
       if (q.why) setWaiting(true);
@@ -97,6 +110,7 @@ export default function BossBattle({
     setPicked(null);
     setWaiting(false);
     setPhase("play");
+    wrong.current = [];
   }
 
   return (
@@ -174,17 +188,22 @@ export default function BossBattle({
           <p className="mt-3 text-dim">
             {phase === "won"
               ? (winText ?? (final ? "sınava hazırsın." : "sıradaki bölüm açıldı."))
-              : "yanlış bildiklerin bir sonraki denemede yine gelecek."}
+              : loseActions
+                ? "boss bu eli aldı."
+                : "yanlış bildiklerin bir sonraki denemede yine gelecek."}
           </p>
+          {phase === "won" && <SeriSatiri />}
           <div className="mt-8 grid gap-3">
             {phase === "won" ? (
               <Link href={backHref} className="px-btn block bg-hl py-3 font-bold text-bg">
                 haritaya dön
               </Link>
             ) : (
-              <button onClick={restart} className="px-btn bg-hl py-3 font-bold text-bg">
-                tekrar savaş
-              </button>
+              (loseActions ?? (
+                <button onClick={restart} className="px-btn bg-hl py-3 font-bold text-bg">
+                  tekrar savaş
+                </button>
+              ))
             )}
             {onNewQuestions && (
               <button onClick={onNewQuestions} className="font-mono text-sm text-dim underline underline-offset-4">
@@ -195,5 +214,16 @@ export default function BossBattle({
         </div>
       )}
     </div>
+  );
+}
+
+function SeriSatiri() {
+  const seri = useSeri();
+  if (!seri || seri.gun === 0) return null;
+  return (
+    <p className="mt-4 font-mono text-sm">
+      <span className="text-hl">seri: {seri.gun} gün</span>
+      {seri.gun === 1 ? <span className="text-dim"> · yarın da bir boss yen, seri uzasın</span> : null}
+    </p>
   );
 }
