@@ -1,14 +1,16 @@
 // Yapay zeka çağrısı tek yerden geçiyor. Model ya da sağlayıcı değiştirmek sadece ayar değişikliği:
-// GEMINI_MODEL hepsi için varsayılan, GEMINI_MODEL_SORU / GEMINI_MODEL_NOT görev bazında ezer.
+// GEMINI_MODEL hepsi için varsayılan, GEMINI_MODEL_SORU / GEMINI_MODEL_NOT görev bazında ezer
+// (klasik soru üretimi ve puanlama da GEMINI_MODEL_SORU'yu kullanır).
 // Anahtar Vercel'deki GEMINI_API_KEY ortam değişkeninden gelir, tarayıcıya hiç gitmez.
 
-export type Task = "harita" | "soru" | "not";
+export type Task = "harita" | "soru" | "not" | "klasik" | "puan";
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 function modelFor(task: Task): string {
   const env = process.env;
-  const specific = task === "soru" ? env.GEMINI_MODEL_SORU : task === "not" ? env.GEMINI_MODEL_NOT : undefined;
+  const specific =
+    task === "soru" || task === "klasik" || task === "puan" ? env.GEMINI_MODEL_SORU : task === "not" ? env.GEMINI_MODEL_NOT : undefined;
   return specific || env.GEMINI_MODEL || DEFAULT_MODEL;
 }
 

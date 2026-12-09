@@ -11,6 +11,8 @@ const LIMITS: Record<Task, number> = {
   harita: Number(process.env.KOTA_HARITA) || 8,
   soru: Number(process.env.KOTA_SORU) || 30,
   not: Number(process.env.KOTA_NOT) || 25,
+  klasik: Number(process.env.KOTA_KLASIK) || 20, // klasik soru seti üretimi
+  puan: Number(process.env.KOTA_PUAN) || 80, // her yazılı cevabın puanlanması ayrı bir istek
 };
 
 const counts = new Map<string, number>();
