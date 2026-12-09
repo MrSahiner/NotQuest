@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import Boss from "@/components/Boss";
 import HpBar from "@/components/HpBar";
+import { recordWin, useSeri } from "@/lib/seri";
 
 export type BattleQuestion = {
   q: string;
@@ -64,6 +65,7 @@ export default function BossBattle({
       setHp(next);
       setQueue((qs) => qs.slice(1));
       if (next <= 0) {
+        recordWin();
         onWin?.();
         setPhase("won");
       }
@@ -176,6 +178,7 @@ export default function BossBattle({
               ? (winText ?? (final ? "sınava hazırsın." : "sıradaki bölüm açıldı."))
               : "yanlış bildiklerin bir sonraki denemede yine gelecek."}
           </p>
+          {phase === "won" && <SeriSatiri />}
           <div className="mt-8 grid gap-3">
             {phase === "won" ? (
               <Link href={backHref} className="px-btn block bg-hl py-3 font-bold text-bg">
@@ -195,5 +198,17 @@ export default function BossBattle({
         </div>
       )}
     </div>
+  );
+}
+
+/** Kazanma ekranındaki seri satırı (klasik soru ekranı da kullanıyor). */
+export function SeriSatiri() {
+  const seri = useSeri();
+  if (!seri || seri.gun === 0) return null;
+  return (
+    <p className="mt-4 font-mono text-sm">
+      <span className="text-hl">seri: {seri.gun} gün</span>
+      {seri.gun === 1 ? <span className="text-dim"> · yarın da bir boss yen, seri uzasın</span> : null}
+    </p>
   );
 }
