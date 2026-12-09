@@ -18,6 +18,7 @@ http://localhost:3000 adresinde açılır.
 - `app/yukle`: not yükleme (yapay zeka kısmı gün 4'te)
 - `lib/config.ts`: uygulamanın adı, tek yerden değişir
 - `lib/demo.ts`: örnek ders (bulut bilişim)
+- `lib/seri.ts`: üst üste kaç gün boss yendiğin; haftada bir kalkan, bir günlük boşluğu kurtarır
 - `app/manifest.ts`, `public/sw.js`: ana ekrana eklenebilir uygulama (PWA)
 
 ## Yol haritası
