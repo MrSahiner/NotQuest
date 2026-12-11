@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Boss from "@/components/Boss";
 import BossBattle, { type BattleQuestion } from "@/components/BossBattle";
 import { ZORLUK } from "@/components/CourseView";
 import { ApiError, cacheDel, cacheGet, cacheSet, post } from "@/lib/client";
 import { markTemiz, useCourses } from "@/lib/courses";
+import { CAN_CARPANI, clearRovans, ROVANS_DONUS, ROVANS_SIFAT, saveRovans, useRovans, type Rovans } from "@/lib/rovans";
 import { loadTargetText, resolveTarget } from "@/lib/target";
 
 const LOADING = ["slayt okunuyor", "sorular yazılıyor", "çeldiriciler hazırlanıyor", "boss ısınıyor"];
@@ -16,6 +17,7 @@ type State = { kind: "loading" } | { kind: "ready"; questions: BattleQuestion[];
 
 export default function SavasClient() {
   const sp = useSearchParams();
+  const router = useRouter();
   const d = sp.get("d") ?? "";
   const b = sp.get("b") ?? "";
   const z = sp.get("z") ?? "";
@@ -26,6 +28,11 @@ export default function SavasClient() {
   const big = target?.kind !== "bolum";
   const hp = zorluk.hp + (big ? 2 : 0);
   const cacheKey = target ? `soru:${target.key}:${zorluk.id}` : "";
+  const finalBoss = target && target.kind !== "bolum" ? target.kind : null;
+  const rovans = useRovans(d, b === "final" ? "final" : "vize");
+  const rematch = sp.get("r") === "1" && !!finalBoss;
+  const [rematchRun, setRematchRun] = useState(0);
+  const [kazanilan, setKazanilan] = useState<Rovans | null>(null);
 
   const [state, setState] = useState<State>({ kind: "loading" });
   const [tick, setTick] = useState(0);
@@ -58,11 +65,11 @@ export default function SavasClient() {
   );
 
   useEffect(() => {
-    if (!target) return;
+    if (!target || rematch) return;
     const t = setTimeout(() => load(false), 0); // ilk boyamadan sonra başlat
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cacheKey]);
+  }, [cacheKey, rematch]);
 
   useEffect(() => {
     if (state.kind !== "loading") return;
@@ -80,6 +87,58 @@ export default function SavasClient() {
           haritaya dön
         </Link>
       </div>
+    );
+  }
+
+  // Final boss yenerse: yanlış yapılan sorular rövanşa kalır, ne zaman girileceğini oyuncu seçer.
+  const rovansUrl = (zz: string) => `/savas?d=${course.id}&b=${b}&z=${zz}&r=1`;
+  const loseActions = finalBoss ? (
+    <RovansKutusu
+      count={rovans?.sorular.length ?? 0}
+      onNow={() => {
+        if (!rovans) return;
+        router.replace(rovansUrl(rovans.zorluk));
+        setRematchRun((n) => n + 1);
+      }}
+    />
+  ) : undefined;
+
+  if (rematch && finalBoss) {
+    // Kazanınca rövanş silinir; kazanma ekranı "bekleyen rövanş yok"a dönmesin diye savaşılan rövanş tutulur.
+    const aktif = rovans ?? kazanilan;
+    if (!aktif) {
+      return (
+        <div className="pt-16 text-center">
+          <Boss color={target.color} size={96} dim />
+          <p className="mt-6 text-2xl font-bold">bekleyen rövanş yok.</p>
+          <p className="mt-2 text-dim">bu boss&apos;u yendin ya da henüz seni yenmedi.</p>
+          <Link href="/" className="px-btn mt-8 block bg-hl py-3 font-bold text-bg">
+            haritaya dön
+          </Link>
+        </div>
+      );
+    }
+    const rz = ZORLUK.find((x) => x.id === aktif.zorluk) ?? zorluk;
+    return (
+      <BossBattle
+        key={`r${rematchRun}`}
+        title={target.title}
+        boss={ROVANS_SIFAT ? `${ROVANS_SIFAT} ${target.boss}` : target.boss}
+        color={target.color}
+        questions={aktif.sorular}
+        hp={Math.max(1, Math.round((rz.hp + 2) * CAN_CARPANI))}
+        recycle
+        final
+        label={`rövanş · ${rz.label}`}
+        winText={finalBoss === "vize" ? "rövanşı aldın. vizeye hazırsın." : "rövanşı aldın. finale hazırsın."}
+        onWin={() => {
+          setKazanilan(aktif);
+          clearRovans(course.id, finalBoss);
+          markTemiz(course.id, finalBoss);
+        }}
+        onLose={(wrong) => saveRovans(course.id, finalBoss, wrong, rz.id)}
+        loseActions={loseActions}
+      />
     );
   }
 
@@ -127,8 +186,33 @@ export default function SavasClient() {
       final={big}
       label={`${target.label} · ${zorluk.label}`}
       winText={target.kind === "vize" ? "vizeye hazırsın." : target.kind === "final" ? "finale hazırsın." : "sıradaki haftaya geç."}
-      onWin={() => markTemiz(course.id, target.kind === "bolum" ? target.bolumler[0].id : target.kind)}
+      onWin={() => {
+        if (finalBoss) clearRovans(course.id, finalBoss);
+        markTemiz(course.id, finalBoss ?? target.bolumler[0].id);
+      }}
+      onLose={finalBoss ? (wrong) => saveRovans(course.id, finalBoss, wrong, zorluk.id) : undefined}
+      loseActions={loseActions}
       onNewQuestions={() => load(true)}
     />
+  );
+}
+
+function RovansKutusu({ count, onNow }: { count: number; onNow: () => void }) {
+  return (
+    <div className="border-[3px] border-red bg-panel p-4 text-left">
+      <p className="font-mono text-xs text-red">rövanş hazır</p>
+      <p className="mt-1 leading-snug">
+        sadece yanlış yaptığın {count || ""} soruyla. <span className="font-bold">{ROVANS_DONUS}</span>.
+      </p>
+      <p className="mt-1 font-mono text-[11px] text-dim">ne zaman gireceğine sen karar ver; rövanş haritada bekler.</p>
+      <div className="mt-4 grid gap-3">
+        <button onClick={onNow} disabled={!count} className="px-btn bg-hl py-3 font-bold text-bg disabled:opacity-40">
+          şimdi rövanş ▸
+        </button>
+        <Link href="/" className="border-[3px] border-line py-2.5 text-center font-mono text-sm text-dim">
+          sonra · haritaya dön
+        </Link>
+      </div>
+    </div>
   );
 }
