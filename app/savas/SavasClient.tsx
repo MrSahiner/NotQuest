@@ -129,6 +129,7 @@ export default function SavasClient() {
         hp={Math.max(1, Math.round((rz.hp + 2) * CAN_CARPANI))}
         recycle
         final
+        zor={rz.id === "zor"}
         label={`rövanş · ${rz.label}`}
         winText={finalBoss === "vize" ? "rövanşı aldın. vizeye hazırsın." : "rövanşı aldın. finale hazırsın."}
         onWin={() => {
@@ -184,6 +185,7 @@ export default function SavasClient() {
       questions={state.questions}
       hp={hp}
       final={big}
+      zor={zorluk.id === "zor"}
       label={`${target.label} · ${zorluk.label}`}
       winText={target.kind === "vize" ? "vizeye hazırsın." : target.kind === "final" ? "finale hazırsın." : "sıradaki haftaya geç."}
       onWin={() => {

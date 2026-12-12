@@ -134,6 +134,7 @@ export default function KlasikClient() {
       color={target.color}
       big={big}
       label={`klasik · ${target.label} · ${zorluk.label}`}
+      zor={zorluk.id === "zor"}
       onNew={() => load(true)}
     />
   );
@@ -148,6 +149,7 @@ function KlasikSavas({
   color,
   big,
   label,
+  zor,
   onNew,
 }: {
   sorular: KlasikSoru[];
@@ -156,6 +158,7 @@ function KlasikSavas({
   color: string;
   big: boolean;
   label: string;
+  zor: boolean; // zor zorlukta: yenince kalkan kazandırır (gün 17 oylaması)
   onNew: () => void;
 }) {
   const maxHp = sorular.length * CAN_SORU_BASI;
@@ -210,7 +213,7 @@ function KlasikSavas({
 
   function devam() {
     if (hp <= 0) {
-      recordWin();
+      recordWin(zor);
       return setPhase("won");
     }
     if (hearts <= 0 || i + 1 >= sorular.length) return setPhase("lost");
@@ -336,7 +339,7 @@ function KlasikSavas({
             ortalama puanın <span className="font-bold text-ink">{ortalama}</span>
             {phase === "won" ? ". yazılıya hazırsın." : `. boss'u devirmek için ortalama ${CAN_SORU_BASI} lazım.`}
           </p>
-          {phase === "won" && <SeriSatiri />}
+          {phase === "won" && <SeriSatiri zor={zor} />}
           <div className="mt-8 grid gap-3">
             {phase === "won" ? (
               <Link href="/" className="px-btn block bg-hl py-3 font-bold text-bg">

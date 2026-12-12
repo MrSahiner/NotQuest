@@ -2,11 +2,11 @@
 
 import { useSeri } from "@/lib/seri";
 
-// Ana sayfadaki seri göstergesi: üst üste kaç gün boss yendin, bu haftanın kalkanı duruyor mu.
+// Ana sayfadaki seri göstergesi: üst üste kaç gün boss yendin, elde kalkan var mı (zor boss yenince gelir).
 export default function SeriRozet() {
   const seri = useSeri();
   if (!seri) return <div className="mt-4 h-[46px]" />; // cihaz verisi okunuyor
-  const kalkan = seri.kalkan === "hazir" ? "kalkan hazır" : seri.kalkan === "kullanildi" ? "kalkan bu hafta kullanıldı" : null;
+  const kalkan = seri.kalkan === "hazir" ? "kalkan hazır" : "kalkan yok";
 
   return (
     <div className="mt-4 flex items-center gap-3 border-[3px] border-line bg-panel px-3 py-2">
