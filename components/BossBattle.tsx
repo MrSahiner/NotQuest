@@ -24,6 +24,7 @@ type Props = {
   label?: string; // üstteki etiket: "bölüm", "hafta 3", "vize"…
   backHref?: string;
   onWin?: () => void;
+  zor?: boolean; // zor zorlukta: yenince kalkan kazandırır (gün 17 oylaması)
   winText?: string;
   onNewQuestions?: () => void; // "yeni sorular" (yapay zekayla yeniden üret)
   onLose?: (wrong: BattleQuestion[]) => void; // yanlış yapılan sorular (rövanş için)
@@ -44,6 +45,7 @@ export default function BossBattle({
   label = "bölüm",
   backHref = "/",
   onWin,
+  zor = false,
   winText,
   onNewQuestions,
   onLose,
@@ -72,7 +74,7 @@ export default function BossBattle({
       setHp(next);
       setQueue((qs) => (recycle ? [...qs.slice(1), qs[0]] : qs.slice(1)));
       if (next <= 0) {
-        recordWin();
+        recordWin(zor);
         onWin?.();
         setPhase("won");
       }
@@ -192,7 +194,7 @@ export default function BossBattle({
                 ? "boss bu eli aldı."
                 : "yanlış bildiklerin bir sonraki denemede yine gelecek."}
           </p>
-          {phase === "won" && <SeriSatiri />}
+          {phase === "won" && <SeriSatiri zor={zor} />}
           <div className="mt-8 grid gap-3">
             {phase === "won" ? (
               <Link href={backHref} className="px-btn block bg-hl py-3 font-bold text-bg">
@@ -218,13 +220,14 @@ export default function BossBattle({
 }
 
 /** Kazanma ekranındaki seri satırı (klasik soru ekranı da kullanıyor). */
-export function SeriSatiri() {
+export function SeriSatiri({ zor = false }: { zor?: boolean }) {
   const seri = useSeri();
   if (!seri || seri.gun === 0) return null;
   return (
     <p className="mt-4 font-mono text-sm">
       <span className="text-hl">seri: {seri.gun} gün</span>
       {seri.gun === 1 ? <span className="text-dim"> · yarın da bir boss yen, seri uzasın</span> : null}
+      {zor && seri.kalkan === "hazir" ? <span className="text-dim"> · zor boss: kalkan hazır</span> : null}
     </p>
   );
 }
