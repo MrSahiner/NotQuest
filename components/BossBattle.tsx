@@ -174,7 +174,7 @@ export default function BossBattle({
             <div className="pop mt-4 border-[3px] border-line bg-panel p-3">
               <p className="leading-snug">{q.why}</p>
               {q.page && <p className="mt-1 font-mono text-[11px] text-dim">slayt · s. {q.page}</p>}
-              <button onClick={() => advance(false)} className="px-btn mt-3 w-full bg-hl py-2.5 font-bold text-bg">
+              <button onClick={() => advance(false)} className="px-btn mt-3 w-full bg-hl py-2.5 font-bold text-on">
                 devam ▸
               </button>
             </div>
@@ -197,12 +197,12 @@ export default function BossBattle({
           {phase === "won" && <SeriSatiri zor={zor} />}
           <div className="mt-8 grid gap-3">
             {phase === "won" ? (
-              <Link href={backHref} className="px-btn block bg-hl py-3 font-bold text-bg">
+              <Link href={backHref} className="px-btn block bg-hl py-3 font-bold text-on">
                 haritaya dön
               </Link>
             ) : (
               (loseActions ?? (
-                <button onClick={restart} className="px-btn bg-hl py-3 font-bold text-bg">
+                <button onClick={restart} className="px-btn bg-hl py-3 font-bold text-on">
                   tekrar savaş
                 </button>
               ))
@@ -225,7 +225,7 @@ export function SeriSatiri({ zor = false }: { zor?: boolean }) {
   if (!seri || seri.gun === 0) return null;
   return (
     <p className="mt-4 font-mono text-sm">
-      <span className="text-hl">seri: {seri.gun} gün</span>
+      <span className="text-hlt">seri: {seri.gun} gün</span>
       {seri.gun === 1 ? <span className="text-dim"> · yarın da bir boss yen, seri uzasın</span> : null}
       {zor && seri.kalkan === "hazir" ? <span className="text-dim"> · zor boss: kalkan hazır</span> : null}
     </p>

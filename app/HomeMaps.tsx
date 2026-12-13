@@ -16,7 +16,7 @@ export default function HomeMaps() {
 
   if (!active) {
     return (
-      <Link href="/yukle" className="px-btn block bg-hl py-4 text-center text-lg font-bold text-bg">
+      <Link href="/yukle" className="px-btn block bg-hl py-4 text-center text-lg font-bold text-on">
         ilk notunu yükle ▸
       </Link>
     );
@@ -34,7 +34,7 @@ export default function HomeMaps() {
                 setActiveCourse(c.id);
               }}
               className={`shrink-0 border-[3px] px-3 py-1.5 font-mono text-xs ${
-                c.id === active.id ? "border-hl text-hl" : "border-line text-dim"
+                c.id === active.id ? "border-hlt text-hlt" : "border-line text-dim"
               }`}
             >
               {c.ders}

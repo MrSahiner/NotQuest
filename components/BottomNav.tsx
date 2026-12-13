@@ -20,7 +20,7 @@ export default function BottomNav() {
             <Link
               key={it.href}
               href={it.href}
-              className={`flex-1 py-4 text-center font-mono text-sm ${active ? "text-hl" : "text-dim"}`}
+              className={`flex-1 py-4 text-center font-mono text-sm ${active ? "text-hlt" : "text-dim"}`}
             >
               {active ? "▸ " : ""}
               {it.label}

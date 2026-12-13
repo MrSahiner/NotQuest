@@ -83,7 +83,7 @@ export default function SavasClient() {
       <div className="pt-16 text-center">
         <p className="text-2xl font-bold">bu bölüm bulunamadı.</p>
         <p className="mt-2 text-dim">silinmiş ya da metni bu cihazda kayıtlı değil.</p>
-        <Link href="/" className="px-btn mt-8 block bg-hl py-3 font-bold text-bg">
+        <Link href="/" className="px-btn mt-8 block bg-hl py-3 font-bold text-on">
           haritaya dön
         </Link>
       </div>
@@ -112,7 +112,7 @@ export default function SavasClient() {
           <Boss color={target.color} size={96} dim />
           <p className="mt-6 text-2xl font-bold">bekleyen rövanş yok.</p>
           <p className="mt-2 text-dim">bu boss&apos;u yendin ya da henüz seni yenmedi.</p>
-          <Link href="/" className="px-btn mt-8 block bg-hl py-3 font-bold text-bg">
+          <Link href="/" className="px-btn mt-8 block bg-hl py-3 font-bold text-on">
             haritaya dön
           </Link>
         </div>
@@ -166,7 +166,7 @@ export default function SavasClient() {
       <div className="pt-16 text-center">
         <Boss color={target.color} size={96} dim />
         <p className="mt-6 text-xl font-bold">{state.message}</p>
-        <button onClick={() => load(false)} className="px-btn mt-8 w-full bg-hl py-3 font-bold text-bg">
+        <button onClick={() => load(false)} className="px-btn mt-8 w-full bg-hl py-3 font-bold text-on">
           tekrar dene
         </button>
         <Link href="/" className="mt-4 block font-mono text-sm text-dim underline underline-offset-4">
@@ -208,7 +208,7 @@ function RovansKutusu({ count, onNow }: { count: number; onNow: () => void }) {
       </p>
       <p className="mt-1 font-mono text-[11px] text-dim">ne zaman gireceğine sen karar ver; rövanş haritada bekler.</p>
       <div className="mt-4 grid gap-3">
-        <button onClick={onNow} disabled={!count} className="px-btn bg-hl py-3 font-bold text-bg disabled:opacity-40">
+        <button onClick={onNow} disabled={!count} className="px-btn bg-hl py-3 font-bold text-on disabled:opacity-40">
           şimdi rövanş ▸
         </button>
         <Link href="/" className="border-[3px] border-line py-2.5 text-center font-mono text-sm text-dim">

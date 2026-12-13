@@ -158,7 +158,7 @@ export default function UploadPage() {
         </div>
       )}
       {kapsam === "hafta" && course?.bolumler.some((b) => b.hafta === weekNo) && (
-        <p className="mt-2 font-mono text-[11px] text-hl">{weekNo}. hafta zaten var, yenisiyle değiştirilecek.</p>
+        <p className="mt-2 font-mono text-[11px] text-hlt">{weekNo}. hafta zaten var, yenisiyle değiştirilecek.</p>
       )}
 
       {/* 3. pdf */}
@@ -178,7 +178,7 @@ export default function UploadPage() {
           pick(e.dataTransfer.files[0]);
         }}
         className={`mt-2 flex w-full flex-col items-center justify-center gap-2 border-[3px] border-dashed px-6 py-10 text-center ${
-          drag ? "border-hl bg-hl/5" : "border-line bg-panel"
+          drag ? "border-hlt bg-hl/5" : "border-line bg-panel"
         }`}
       >
         <span className="text-4xl leading-none">＋</span>
@@ -210,7 +210,7 @@ export default function UploadPage() {
           <p className="font-mono text-xs text-dim">{(file.size / 1024 / 1024).toFixed(1)} mb</p>
 
           {step.kind === "idle" || step.kind === "error" ? (
-            <button onClick={build} className="px-btn mt-4 w-full bg-hl py-3 font-bold text-bg">
+            <button onClick={build} className="px-btn mt-4 w-full bg-hl py-3 font-bold text-on">
               {kapsam === "hafta" ? `${weekNo}. haftayı haritaya ekle` : "bölümlere ayır"}
             </button>
           ) : (
@@ -226,7 +226,7 @@ export default function UploadPage() {
 
 function Chip({ on, children, ...rest }: { on: boolean; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...rest} className={`border-[3px] px-3 py-1.5 font-mono text-xs ${on ? "border-hl text-hl" : "border-line text-dim"}`}>
+    <button {...rest} className={`border-[3px] px-3 py-1.5 font-mono text-xs ${on ? "border-hlt text-hlt" : "border-line text-dim"}`}>
       {children}
     </button>
   );
@@ -234,8 +234,8 @@ function Chip({ on, children, ...rest }: { on: boolean; children: React.ReactNod
 
 function Option({ on, title, sub, ...rest }: { on: boolean; title: string; sub: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...rest} className={`border-[3px] p-3 text-left ${on ? "border-hl bg-hl/5" : "border-line bg-panel"}`}>
-      <p className={`font-bold ${on ? "text-hl" : ""}`}>{title}</p>
+    <button {...rest} className={`border-[3px] p-3 text-left ${on ? "border-hlt bg-hl/5" : "border-line bg-panel"}`}>
+      <p className={`font-bold ${on ? "text-hlt" : ""}`}>{title}</p>
       <p className="mt-1 font-mono text-[11px] text-dim">{sub}</p>
     </button>
   );

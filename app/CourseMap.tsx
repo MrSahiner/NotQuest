@@ -26,7 +26,7 @@ export default function CourseMap() {
             <div className={`relative flex items-center gap-4 py-3 ${locked ? "opacity-60" : ""}`}>
               <div
                 className={`relative z-10 grid h-14 w-14 shrink-0 place-items-center border-[3px] bg-bg ${
-                  isNext ? "border-hl" : isDone ? "border-green" : "border-line"
+                  isNext ? "border-hlt" : isDone ? "border-green" : "border-line"
                 }`}
               >
                 <Boss color={u.color} size={u.final ? 40 : 32} dim={locked} className={isNext ? "bob" : ""} />
@@ -35,10 +35,10 @@ export default function CourseMap() {
                 <p className="font-mono text-[11px] text-dim">
                   {u.final ? "final" : `bölüm ${i + 1}`} · {u.boss}
                 </p>
-                <p className={`truncate text-lg font-bold ${u.final ? "text-hl" : ""}`}>{u.title}</p>
+                <p className={`truncate text-lg font-bold ${u.final ? "text-hlt" : ""}`}>{u.title}</p>
               </div>
               <span className="font-mono text-xs">
-                {isDone ? <span className="text-green">yenildi</span> : isNext ? <span className="text-hl">savaş ▸</span> : "kilitli"}
+                {isDone ? <span className="text-green">yenildi</span> : isNext ? <span className="text-hlt">savaş ▸</span> : "kilitli"}
               </span>
             </div>
           );

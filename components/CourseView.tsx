@@ -74,7 +74,7 @@ export default function CourseView({ course }: { course: Course }) {
                 >
                   <Boss color={bolumColor(i)} size={32} />
                 </div>
-                <div className="min-w-0 flex-1 border-[3px] border-line bg-panel p-3 active:border-hl">
+                <div className="min-w-0 flex-1 border-[3px] border-line bg-panel p-3 active:border-hlt">
                   <p className="font-mono text-[11px] text-dim">
                     hafta {b.hafta}
                     {b.sayfalar ? ` · s. ${b.sayfalar}` : ""}
@@ -89,7 +89,7 @@ export default function CourseView({ course }: { course: Course }) {
                     ))}
                   </ul>
                   <p className="mt-2 text-right font-mono text-[11px]">
-                    {cleared ? <span className="text-green">yenildi ✓</span> : <span className="text-hl">savaş ▸</span>}
+                    {cleared ? <span className="text-green">yenildi ✓</span> : <span className="text-hlt">savaş ▸</span>}
                   </p>
                 </div>
               </button>
@@ -169,17 +169,17 @@ function BossNode({
   return (
     <li className="relative py-3">
       <button onClick={onClick} className="flex w-full items-center gap-4 text-left">
-        <div className={`relative z-10 grid h-14 w-14 shrink-0 place-items-center border-[3px] bg-bg ${cleared ? "border-green" : "border-hl"}`}>
+        <div className={`relative z-10 grid h-14 w-14 shrink-0 place-items-center border-[3px] bg-bg ${cleared ? "border-green" : "border-hlt"}`}>
           <Boss color={color} size={40} className="bob" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[11px] text-dim">{sub}</p>
-          <p className="text-lg font-bold text-hl">
+          <p className="text-lg font-bold text-hlt">
             {title} {cleared && <span className="font-mono text-xs text-green">yenildi ✓</span>}
             {rovans && <span className="ml-1 border-2 border-red px-1.5 py-0.5 align-middle font-mono text-[10px] text-red">rövanş hazır</span>}
           </p>
         </div>
-        <span className="font-mono text-xs text-hl">▸</span>
+        <span className="font-mono text-xs text-hlt">▸</span>
       </button>
     </li>
   );
@@ -219,7 +219,7 @@ function SheetHead({ color, small, title, extra, onClose }: { color: string; sma
       <div className="min-w-0 flex-1">
         <p className="font-mono text-[11px] text-dim">{small}</p>
         <h3 className="mt-0.5 text-2xl leading-tight font-bold">{title}</h3>
-        {extra && <p className="mt-1 font-mono text-xs text-hl">{extra}</p>}
+        {extra && <p className="mt-1 font-mono text-xs text-hlt">{extra}</p>}
       </div>
       <button onClick={onClose} aria-label="kapat" className="-mt-1 -mr-1 p-2 font-mono text-lg text-dim">
         ✕
@@ -365,9 +365,9 @@ function VizeSheet({ course, onClose }: { course: Course; onClose: () => void })
                 <button
                   key={b.id}
                   onClick={() => setPicked((p) => (on ? p.filter((x) => x !== b.hafta) : [...p, b.hafta]))}
-                  className={`border-[3px] px-3 py-2 text-left ${on ? "border-hl bg-hl/5" : "border-line bg-bg"}`}
+                  className={`border-[3px] px-3 py-2 text-left ${on ? "border-hlt bg-hl/5" : "border-line bg-bg"}`}
                 >
-                  <p className={`font-mono text-[11px] ${on ? "text-hl" : "text-dim"}`}>hafta {b.hafta}</p>
+                  <p className={`font-mono text-[11px] ${on ? "text-hlt" : "text-dim"}`}>hafta {b.hafta}</p>
                   <p className="max-w-[9rem] truncate text-sm font-bold">{b.baslik}</p>
                 </button>
               );
@@ -377,7 +377,7 @@ function VizeSheet({ course, onClose }: { course: Course; onClose: () => void })
             <button
               disabled={picked.length === 0}
               onClick={() => setVize(course.id, picked)}
-              className="px-btn mt-5 w-full bg-hl py-3 font-bold text-bg disabled:opacity-40"
+              className="px-btn mt-5 w-full bg-hl py-3 font-bold text-on disabled:opacity-40"
             >
               vize kapsamını kaydet ({picked.length} hafta)
             </button>

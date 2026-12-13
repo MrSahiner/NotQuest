@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import BottomNav from "@/components/BottomNav";
 import SwRegister from "@/components/SwRegister";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
+import { TEMA_RENGI, TEMA_SCRIPT } from "@/lib/tema";
 import "./globals.css";
 
 // Türkçe karakterleri içeren birleştirilmiş fontlar (videolardakiyle aynı)
@@ -29,7 +30,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0d0e1a",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: TEMA_RENGI.acik },
+    { media: "(prefers-color-scheme: dark)", color: TEMA_RENGI.koyu },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -37,7 +41,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="tr" className={`${sg.variable} ${jb.variable} h-full antialiased`}>
+    // tema betiği <html>'e data-theme ekler; sunucu çıktısıyla farkı beklenen bir durum
+    <html lang="tr" className={`${sg.variable} ${jb.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TEMA_SCRIPT }} />
+      </head>
       <body className="min-h-full font-sans">
         <main className="mx-auto min-h-dvh max-w-md px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-28">
           {children}
