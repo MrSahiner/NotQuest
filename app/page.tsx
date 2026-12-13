@@ -3,12 +3,16 @@ import { DEMO_COURSE } from "@/lib/demo";
 import CourseMap from "./CourseMap";
 import HomeMaps from "./HomeMaps";
 import SeriRozet from "@/components/SeriRozet";
+import TemaSecici from "@/components/TemaSecici";
 
 export default function Home() {
   return (
     <>
       <header className="mb-8">
-        <p className="font-mono text-xs text-dim">sezon 1</p>
+        <div className="flex items-center justify-between">
+          <p className="font-mono text-xs text-dim">sezon 1</p>
+          <TemaSecici />
+        </div>
         <h1 className="mt-2 text-4xl font-bold tracking-tight">{APP_NAME}</h1>
         <p className="mt-3 text-lg text-dim">
           her ünite bir bölüm. <span className="hl">son durak vize.</span>

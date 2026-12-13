@@ -1,30 +1,88 @@
 @import "tailwindcss";
 
+/* Tema: koyu (atari gecesi) ve açık (atari gündüzü). Seçim <html data-theme="koyu|acik">;
+   seçilmemişse telefonun ayarı (prefers-color-scheme). Bileşenler yalnızca aşağıdaki token'ları kullanır. */
+:root,
+[data-theme="koyu"] {
+  --nq-bg: #0d0e1a;
+  --nq-panel: #161829;
+  --nq-line: #2a2d4a;
+  --nq-ink: #f0eee6;
+  --nq-dim: #85857f;
+  --nq-hl: #ffde3c; /* sarı dolgu (buton, vurgu) */
+  --nq-hlt: #ffde3c; /* sarı yazı ve kenar */
+  --nq-on: #0d0e1a; /* sarı dolgunun üstündeki yazı */
+  --nq-red: #ff5454;
+  --nq-green: #5ad17a;
+  --nq-boss: #b15cff;
+  --nq-shadow: #000;
+  --nq-star1: #ffffff22;
+  --nq-star2: #ffffff14;
+  color-scheme: dark;
+}
+
+[data-theme="acik"] {
+  --nq-bg: #f2eee3;
+  --nq-panel: #fbf9f3;
+  --nq-line: #c2baa3;
+  --nq-ink: #16172b;
+  --nq-dim: #5f5d56;
+  --nq-hl: #ffde3c;
+  --nq-hlt: #8a5a00;
+  --nq-on: #0d0e1a;
+  --nq-red: #c62828;
+  --nq-green: #1d7a3c;
+  --nq-boss: #b15cff;
+  --nq-shadow: #16172b;
+  --nq-star1: #16172b1f;
+  --nq-star2: #16172b12;
+  color-scheme: light;
+}
+
+/* JavaScript kapalıysa da telefonun açık tema ayarı geçerli olsun */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --nq-bg: #f2eee3;
+    --nq-panel: #fbf9f3;
+    --nq-line: #c2baa3;
+    --nq-ink: #16172b;
+    --nq-dim: #5f5d56;
+    --nq-hlt: #8a5a00;
+    --nq-red: #c62828;
+    --nq-green: #1d7a3c;
+    --nq-shadow: #16172b;
+    --nq-star1: #16172b1f;
+    --nq-star2: #16172b12;
+    color-scheme: light;
+  }
+}
+
 @theme inline {
-  --color-bg: #0d0e1a;
-  --color-panel: #161829;
-  --color-line: #2a2d4a;
-  --color-ink: #f0eee6;
-  --color-dim: #85857f;
-  --color-hl: #ffde3c;
-  --color-red: #ff5454;
-  --color-green: #5ad17a;
-  --color-boss: #b15cff;
+  --color-bg: var(--nq-bg);
+  --color-panel: var(--nq-panel);
+  --color-line: var(--nq-line);
+  --color-ink: var(--nq-ink);
+  --color-dim: var(--nq-dim);
+  --color-hl: var(--nq-hl);
+  --color-hlt: var(--nq-hlt);
+  --color-on: var(--nq-on);
+  --color-red: var(--nq-red);
+  --color-green: var(--nq-green);
+  --color-boss: var(--nq-boss);
   --font-sans: var(--font-sg);
   --font-mono: var(--font-jb);
 }
 
 html {
   background: var(--color-bg);
-  color-scheme: dark;
 }
 
 body {
   background-color: var(--color-bg);
   /* piksel yıldızlar, videodaki gökyüzü gibi */
   background-image:
-    radial-gradient(#ffffff22 1px, transparent 1.5px),
-    radial-gradient(#ffffff14 1px, transparent 1.5px);
+    radial-gradient(var(--nq-star1) 1px, transparent 1.5px),
+    radial-gradient(var(--nq-star2) 1px, transparent 1.5px);
   background-size:
     83px 97px,
     131px 113px;
@@ -38,20 +96,20 @@ body {
 /* piksel buton: köşesiz, kalın kenar, sert gölge */
 .px-btn {
   border: 3px solid var(--color-ink);
-  box-shadow: 4px 4px 0 #000;
+  box-shadow: 4px 4px 0 var(--nq-shadow);
   transition:
     transform 80ms,
     box-shadow 80ms;
 }
 .px-btn:active {
   transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 #000;
+  box-shadow: 1px 1px 0 var(--nq-shadow);
 }
 
 /* fosforlu kalem vurgusu */
 .hl {
   background: var(--color-hl);
-  color: var(--color-bg);
+  color: var(--color-on);
   padding: 0 0.2em;
 }
 

@@ -74,7 +74,7 @@ export default function NotClient() {
     return (
       <div className="pt-16 text-center">
         <p className="text-2xl font-bold">bu bölüm bulunamadı.</p>
-        <Link href="/" className="px-btn mt-8 block bg-hl py-3 font-bold text-bg">
+        <Link href="/" className="px-btn mt-8 block bg-hl py-3 font-bold text-on">
           haritaya dön
         </Link>
       </div>
@@ -104,7 +104,7 @@ export default function NotClient() {
           <button
             key={x.id}
             onClick={() => router.replace(`/not?d=${course.id}&b=${b}&m=${x.id}`)}
-            className={`border-[3px] py-2 text-center ${x.id === mod.id ? "border-hl text-hl" : "border-line text-dim"}`}
+            className={`border-[3px] py-2 text-center ${x.id === mod.id ? "border-hlt text-hlt" : "border-line text-dim"}`}
           >
             <p className="font-bold">{x.label}</p>
             <p className="font-mono text-[10px]">{x.sub}</p>
@@ -130,7 +130,7 @@ export default function NotClient() {
       {state.kind === "error" && (
         <div className="mt-8 border-[3px] border-red bg-panel p-4 print:hidden">
           <p className="font-bold">{state.message}</p>
-          <button onClick={() => write(false)} className="px-btn mt-4 w-full bg-hl py-2.5 font-bold text-bg">
+          <button onClick={() => write(false)} className="px-btn mt-4 w-full bg-hl py-2.5 font-bold text-on">
             tekrar dene
           </button>
         </div>
@@ -156,7 +156,7 @@ export default function NotClient() {
           >
             {copied ? "kopyalandı ✓" : "kopyala"}
           </button>
-          <button onClick={() => window.print()} className="px-btn bg-hl py-3 font-bold text-bg">
+          <button onClick={() => window.print()} className="px-btn bg-hl py-3 font-bold text-on">
             pdf indir
           </button>
           <button

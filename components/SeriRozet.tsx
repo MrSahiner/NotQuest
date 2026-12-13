@@ -10,7 +10,7 @@ export default function SeriRozet() {
 
   return (
     <div className="mt-4 flex items-center gap-3 border-[3px] border-line bg-panel px-3 py-2">
-      <p className={`text-2xl leading-none font-bold ${seri.gun ? "text-hl" : "text-dim"}`}>{seri.gun}</p>
+      <p className={`text-2xl leading-none font-bold ${seri.gun ? "text-hlt" : "text-dim"}`}>{seri.gun}</p>
       <div className="min-w-0 font-mono text-[11px] leading-tight">
         <p>{seri.gun ? "günlük seri" : "seri yok · bugün bir boss yen, başlasın"}</p>
         <p className="text-dim">

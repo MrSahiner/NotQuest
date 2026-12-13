@@ -21,6 +21,7 @@ http://localhost:3000 adresinde açılır.
 - `lib/rovans.ts`: final boss (vize/final) seni yenerse yanlış yaptığın sorular rövanşa kalır; boss'un nasıl döneceği `DONUS` ayarında (gün 16 oylaması)
 - `app/klasik`, `lib/klasik.ts`: klasik (yazılı) soru; cevabı yapay zeka anahtar noktalara göre puanlar, puanı kadar boss'a vurur (`/api/klasik`, `/api/puanla`)
 - `lib/seri.ts`: üst üste kaç gün boss yendiğin; zor bir boss yenince kalkan kazanılır (en fazla 1), kaçırılan bir günü kurtarır (gün 17 oylaması)
+- `lib/tema.ts`, `components/TemaSecici.tsx`: açık / koyu tema; seçim cihazda, seçilmemişse telefonun ayarı. Renkler `app/globals.css`'teki token'larda (`hl` sarı dolgu, `hlt` sarı yazı/kenar, `on` sarı dolgunun üstündeki yazı)
 - `app/manifest.ts`, `public/sw.js`: ana ekrana eklenebilir uygulama (PWA)
 
 ## Yol haritası

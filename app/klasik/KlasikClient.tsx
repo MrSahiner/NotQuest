@@ -89,7 +89,7 @@ export default function KlasikClient() {
       <div className="pt-16 text-center">
         <p className="text-2xl font-bold">bu bölüm bulunamadı.</p>
         <p className="mt-2 text-dim">silinmiş ya da metni bu cihazda kayıtlı değil.</p>
-        <Link href="/" className="px-btn mt-8 block bg-hl py-3 font-bold text-bg">
+        <Link href="/" className="px-btn mt-8 block bg-hl py-3 font-bold text-on">
           haritaya dön
         </Link>
       </div>
@@ -102,7 +102,7 @@ export default function KlasikClient() {
         <div className="bob">
           <Boss color={target.color} size={120} />
         </div>
-        <p className="mt-6 font-mono text-sm text-hl">{LOADING[tick % LOADING.length]}…</p>
+        <p className="mt-6 font-mono text-sm text-hlt">{LOADING[tick % LOADING.length]}…</p>
         <p className="mt-2 font-mono text-xs text-dim">
           klasik · {zorluk.label} · {adet} soru
         </p>
@@ -115,7 +115,7 @@ export default function KlasikClient() {
       <div className="pt-16 text-center">
         <Boss color={target.color} size={96} dim />
         <p className="mt-6 text-xl font-bold">{state.message}</p>
-        <button onClick={() => load(true)} className="px-btn mt-8 w-full bg-hl py-3 font-bold text-bg">
+        <button onClick={() => load(true)} className="px-btn mt-8 w-full bg-hl py-3 font-bold text-on">
           tekrar dene
         </button>
         <Link href="/" className="mt-4 block font-mono text-sm text-dim underline underline-offset-4">
@@ -297,7 +297,7 @@ function KlasikSavas({
                 maxLength={1500}
                 rows={6}
                 placeholder="cevabını kendi cümlelerinle yaz…"
-                className="mt-4 w-full resize-y border-[3px] border-line bg-panel p-3 text-base leading-relaxed outline-none placeholder:text-dim focus:border-hl disabled:opacity-60"
+                className="mt-4 w-full resize-y border-[3px] border-line bg-panel p-3 text-base leading-relaxed outline-none placeholder:text-dim focus:border-hlt disabled:opacity-60"
               />
               <div className="mt-1 flex justify-between font-mono text-[11px] text-dim">
                 <span>{phase === "puanlaniyor" ? "hoca okuyor…" : "2-5 cümle yeter"}</span>
@@ -307,7 +307,7 @@ function KlasikSavas({
               <button
                 onClick={() => gonder()}
                 disabled={phase === "puanlaniyor" || cevap.trim().length < 4}
-                className="px-btn mt-4 w-full bg-hl py-3 font-bold text-bg disabled:opacity-40"
+                className="px-btn mt-4 w-full bg-hl py-3 font-bold text-on disabled:opacity-40"
               >
                 {phase === "puanlaniyor" ? "puanlanıyor…" : "cevabı gönder ▸"}
               </button>
@@ -323,7 +323,7 @@ function KlasikSavas({
 
           {phase === "sonuc" && sonuc && <SonucKarti soru={q} sonuc={sonuc} />}
           {phase === "sonuc" && (
-            <button onClick={devam} className="px-btn mt-4 w-full bg-hl py-3 font-bold text-bg">
+            <button onClick={devam} className="px-btn mt-4 w-full bg-hl py-3 font-bold text-on">
               {hp <= 0 ? "boss düştü ▸" : hearts <= 0 ? "sonucu gör ▸" : sonSoru ? "sonucu gör ▸" : "sıradaki soru ▸"}
             </button>
           )}
@@ -342,11 +342,11 @@ function KlasikSavas({
           {phase === "won" && <SeriSatiri zor={zor} />}
           <div className="mt-8 grid gap-3">
             {phase === "won" ? (
-              <Link href="/" className="px-btn block bg-hl py-3 font-bold text-bg">
+              <Link href="/" className="px-btn block bg-hl py-3 font-bold text-on">
                 haritaya dön
               </Link>
             ) : (
-              <button onClick={tekrar} className="px-btn bg-hl py-3 font-bold text-bg">
+              <button onClick={tekrar} className="px-btn bg-hl py-3 font-bold text-on">
                 aynı sorularla tekrar
               </button>
             )}
@@ -362,12 +362,12 @@ function KlasikSavas({
 
 const DURUM: Record<Durum, { isaret: string; renk: string }> = {
   var: { isaret: "✓", renk: "text-green" },
-  kismen: { isaret: "~", renk: "text-hl" },
+  kismen: { isaret: "~", renk: "text-hlt" },
   yok: { isaret: "✗", renk: "text-red" },
 };
 
 function SonucKarti({ soru, sonuc }: { soru: KlasikSoru; sonuc: Puan }) {
-  const renk = sonuc.puan >= TAM_ISABET ? "text-green" : sonuc.puan >= ISKA ? "text-hl" : "text-red";
+  const renk = sonuc.puan >= TAM_ISABET ? "text-green" : sonuc.puan >= ISKA ? "text-hlt" : "text-red";
   return (
     <div className="pop mt-4 border-[3px] border-line bg-panel p-4" aria-live="polite">
       <div className="flex items-baseline justify-between gap-3">
@@ -394,7 +394,7 @@ function SonucKarti({ soru, sonuc }: { soru: KlasikSoru; sonuc: Puan }) {
       {sonuc.geri && <p className="mt-3 leading-snug text-dim">{sonuc.geri}</p>}
 
       <details className="mt-3 border-t-2 border-line pt-3" open={sonuc.puan < TAM_ISABET}>
-        <summary className="cursor-pointer font-mono text-xs text-hl">örnek cevap</summary>
+        <summary className="cursor-pointer font-mono text-xs text-hlt">örnek cevap</summary>
         <p className="mt-2 leading-relaxed">{soru.cevap}</p>
         {soru.page && <p className="mt-1 font-mono text-[11px] text-dim">slayt · s. {soru.page}</p>}
       </details>

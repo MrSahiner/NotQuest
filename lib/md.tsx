@@ -30,14 +30,14 @@ export function Markdown({ text }: { text: string }) {
     }
     if (t.startsWith("# ")) {
       out.push(
-        <h2 key={i} className="mt-10 border-b-[3px] border-hl pb-2 text-2xl font-bold first:mt-0">
+        <h2 key={i} className="mt-10 border-b-[3px] border-hlt pb-2 text-2xl font-bold first:mt-0">
           {inline(t.slice(2))}
         </h2>,
       );
       i++;
     } else if (t.startsWith("## ")) {
       out.push(
-        <h3 key={i} className="mt-7 text-xl font-bold text-hl">
+        <h3 key={i} className="mt-7 text-xl font-bold text-hlt">
           {inline(t.slice(3))}
         </h3>,
       );
@@ -61,7 +61,7 @@ export function Markdown({ text }: { text: string }) {
         i++;
       }
       out.push(
-        <ul key={`u${i}`} className="mt-3 list-disc space-y-1.5 pl-5 marker:text-hl">
+        <ul key={`u${i}`} className="mt-3 list-disc space-y-1.5 pl-5 marker:text-hlt">
           {items}
         </ul>,
       );
