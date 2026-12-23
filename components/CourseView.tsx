@@ -14,6 +14,7 @@ import {
   type Course,
 } from "@/lib/courses";
 import { KLASIK, adetFor } from "@/lib/klasik";
+import { clearCourseEkCan } from "@/lib/ekcan";
 import { clearCourseRovans, ROVANS_DONUS, useRovans } from "@/lib/rovans";
 
 export const ZORLUK = [
@@ -128,6 +129,7 @@ export default function CourseView({ course }: { course: Course }) {
         onClick={() => {
           if (confirm(`"${course.ders}" dersini ve bütün haftalarını silmek istiyor musun?`)) {
             clearCourseRovans(course.id);
+            clearCourseEkCan(course.id);
             deleteCourse(course.id);
           }
         }}

@@ -6,8 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 import Boss from "@/components/Boss";
 import BossBattle, { type BattleQuestion } from "@/components/BossBattle";
 import { ZORLUK } from "@/components/CourseView";
+import EkCanDenemesi from "@/components/EkCanDenemesi";
 import { ApiError, cacheDel, cacheGet, cacheSet, post } from "@/lib/client";
 import { markTemiz, useCourses } from "@/lib/courses";
+import { denemeAcik, ekCanHarca, useEkCan } from "@/lib/ekcan";
 import { CAN_CARPANI, clearRovans, ROVANS_DONUS, ROVANS_SIFAT, saveRovans, useRovans, type Rovans } from "@/lib/rovans";
 import { loadTargetText, resolveTarget } from "@/lib/target";
 
@@ -33,6 +35,8 @@ export default function SavasClient() {
   const rematch = sp.get("r") === "1" && !!finalBoss;
   const [rematchRun, setRematchRun] = useState(0);
   const [kazanilan, setKazanilan] = useState<Rovans | null>(null);
+  const ekCan = useEkCan();
+  const [ekAsama, setEkAsama] = useState<"karar" | "deneme" | "savas">("karar"); // rövanştan önce ek can denemesi
 
   const [state, setState] = useState<State>({ kind: "loading" });
   const [tick, setTick] = useState(0);
@@ -99,6 +103,7 @@ export default function SavasClient() {
         if (!rovans) return;
         router.replace(rovansUrl(rovans.zorluk));
         setRematchRun((n) => n + 1);
+        setEkAsama("karar");
       }}
     />
   ) : undefined;
@@ -119,6 +124,30 @@ export default function SavasClient() {
       );
     }
     const rz = ZORLUK.find((x) => x.id === aktif.zorluk) ?? zorluk;
+    if (!ekCan) return null;
+    if (ekAsama === "karar") {
+      // Karar rövanşa girerken bir kez verilir; savaş sırasında kalp harcanınca ya da yenilince ekran denemeye dönmesin.
+      setEkAsama(denemeAcik(ekCan, course.id, finalBoss, aktif.tarih) ? "deneme" : "savas");
+      return null;
+    }
+    if (ekAsama === "deneme") {
+      return (
+        <EkCanDenemesi
+          key={`e${rematchRun}`}
+          courseId={course.id}
+          finalBoss={finalBoss}
+          rovansTarih={aktif.tarih}
+          yanlislar={aktif.sorular}
+          boss={target.boss}
+          color={target.color}
+          baslik={`${target.label}: ${target.bolumler.map((x) => x.baslik).join(", ")}`}
+          konular={target.bolumler.flatMap((x) => x.konular)}
+          loadText={() => loadTargetText(target)}
+          birikmis={ekCan.can}
+          onBitti={() => setEkAsama("savas")}
+        />
+      );
+    }
     return (
       <BossBattle
         key={`r${rematchRun}`}
@@ -128,6 +157,8 @@ export default function SavasClient() {
         questions={aktif.sorular}
         hp={Math.max(1, Math.round((rz.hp + 2) * CAN_CARPANI))}
         recycle
+        ekCan={ekCan.can}
+        onEkCanHarca={() => ekCanHarca()}
         final
         zor={rz.id === "zor"}
         label={`rövanş · ${rz.label}`}
