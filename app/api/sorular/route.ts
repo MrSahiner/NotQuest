@@ -34,13 +34,13 @@ const SCHEMA = {
   required: ["sorular"],
 };
 
-function prompt(zorluk: Zorluk, adet: number, baslik: string, konular: string[]) {
+function prompt(zorluk: Zorluk, adet: number, baslik: string, konular: string[], odak: string[]) {
   return `Aşağıda bir üniversite dersinin slaytından çıkarılmış metin var. [s.N] işaretleri sayfa numarasını gösterir.
 ${baslik ? `Bölüm: ${baslik}.` : ""}${konular.length ? ` Alt konular: ${konular.join(", ")}.` : ""}
 
 Bu metinden sınava hazırlanan bir öğrenci için ${adet} adet çoktan seçmeli soru yaz.
 Zorluk: ${ZORLUK[zorluk]}
-
+${odak.length ? `\nÖğrenci şu soruları yanlış yaptı:\n${odak.map((q) => `- ${q}`).join("\n")}\nSoruları bu kavramlardan yaz: aynı kavramı başka bir açıdan sor, aynı soru cümlesini ve aynı şıkları kullanma.\n` : ""}
 Her soru için:
 - soru: soru cümlesi, en fazla 25 kelime
 - siklar: tam 4 şık, her biri en fazla 8 kelime, birbirinden farklı
@@ -71,7 +71,14 @@ function toSoru(v: unknown): Soru | null {
 }
 
 export async function POST(req: Request) {
-  const body = await readBody<{ text?: unknown; zorluk?: unknown; adet?: unknown; baslik?: unknown; konular?: unknown }>(
+  const body = await readBody<{
+    text?: unknown;
+    zorluk?: unknown;
+    adet?: unknown;
+    baslik?: unknown;
+    konular?: unknown;
+    odak?: unknown;
+  }>(
     req,
   );
   if (!body) return Response.json({ error: "istek okunamadı." }, { status: 400 });
@@ -81,12 +88,14 @@ export async function POST(req: Request) {
   const adet = Math.min(12, Math.max(3, Number(body.adet) || 6));
   const baslik = str(body.baslik, 80);
   const konular = (Array.isArray(body.konular) ? body.konular : []).map((k: unknown) => str(k, 60)).filter(Boolean).slice(0, 12);
+  // ek can denemesi: yanlış yapılan soruların kavramlarından yeni sorular (gün 22 oylaması)
+  const odak = (Array.isArray(body.odak) ? body.odak : []).map((k: unknown) => str(k, 240)).filter(Boolean).slice(0, 6);
 
   const limited = checkQuota(req, "soru");
   if (limited) return limited;
 
   try {
-    const raw = await generate("soru", prompt(zorluk, adet, baslik, konular), text, SCHEMA);
+    const raw = await generate("soru", prompt(zorluk, adet, baslik, konular, odak), text, SCHEMA);
     const obj = extractJson(raw) as Record<string, unknown> | null;
     const list = Array.isArray(obj?.sorular) ? obj.sorular : Array.isArray(obj) ? obj : [];
     const seen = new Set<string>();

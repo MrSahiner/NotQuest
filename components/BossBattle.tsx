@@ -30,6 +30,8 @@ type Props = {
   onLose?: (wrong: BattleQuestion[]) => void; // yanlış yapılan sorular (rövanş için)
   loseActions?: ReactNode; // yenilince "tekrar savaş" yerine gösterilir
   recycle?: boolean; // rövanş: doğru bilinen soru da sıranın sonuna döner, boss canı soru sayısından fazla olabilir
+  ekCan?: number; // rövanşta biriken altın kalpler: kırmızılar bitince devreye girer (ek can oylamaları)
+  onEkCanHarca?: () => void; // bir altın kalp gidince hemen kaydedilir
 };
 
 const HEARTS = 3;
@@ -51,12 +53,16 @@ export default function BossBattle({
   onLose,
   loseActions,
   recycle = false,
+  ekCan = 0,
+  onEkCanHarca,
 }: Props) {
   const maxHp = recycle ? Math.max(1, maxHpProp ?? questions.length) : Math.min(maxHpProp ?? questions.length, questions.length);
   // yanlış bilinen soru sıranın sonuna geri döner
   const [queue, setQueue] = useState<BattleQuestion[]>(questions);
   const [hp, setHp] = useState(maxHp);
   const [hearts, setHearts] = useState(HEARTS);
+  const [altin] = useState(ekCan); // savaş başındaki altın kalp sayısı (harcandıkça ekCan küçülür)
+  const [gold, setGold] = useState(ekCan);
   const [picked, setPicked] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(false); // yanlış cevapta açıklama okunuyor
   const [hit, setHit] = useState(0);
@@ -79,10 +85,16 @@ export default function BossBattle({
         setPhase("won");
       }
     } else {
-      const left = hearts - 1;
-      setHearts(left);
+      // önce kırmızı kalpler gider, sonra altınlar
+      const red = hearts > 0 ? hearts - 1 : 0;
+      const goldLeft = hearts > 0 ? gold : gold - 1;
+      setHearts(red);
+      if (goldLeft !== gold) {
+        setGold(goldLeft);
+        onEkCanHarca?.();
+      }
       setQueue((qs) => [...qs.slice(1), qs[0]]);
-      if (left <= 0) {
+      if (red + goldLeft <= 0) {
         onLose?.(wrong.current);
         setPhase("lost");
       }
@@ -109,6 +121,7 @@ export default function BossBattle({
     setQueue(questions);
     setHp(maxHp);
     setHearts(HEARTS);
+    setGold(ekCan);
     setPicked(null);
     setWaiting(false);
     setPhase("play");
@@ -142,6 +155,15 @@ export default function BossBattle({
         <span className="font-mono text-xs text-dim">sen</span>
         {Array.from({ length: HEARTS }, (_, i) => (
           <span key={i} className={`text-xl leading-none ${i < hearts ? "text-red" : "text-line"}`}>
+            ♥
+          </span>
+        ))}
+        {Array.from({ length: altin }, (_, i) => (
+          <span
+            key={`g${i}`}
+            className={`text-xl leading-none ${i < gold ? "altin-kalp" : "text-line"}`}
+            aria-label={i < gold ? "ek can" : undefined}
+          >
             ♥
           </span>
         ))}
