@@ -1,5 +1,5 @@
 // Bölümlerin slayt metni cihazda, IndexedDB'de saklanıyor (localStorage'a sığmayacak kadar büyük olabilir).
-// Böylece soru ya da not üretirken PDF'i yeniden yüklemek gerekmiyor.
+// Böylece soru ya da not üretirken dosyayı yeniden yüklemek gerekmiyor.
 
 const DB = "notquest";
 const STORE = "metin";

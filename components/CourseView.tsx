@@ -327,7 +327,7 @@ function BolumSheet({ course, bolum, index, onClose }: { course: Course; bolum: 
         </>
       ) : (
         <p className="mt-5 border-[3px] border-line bg-bg p-3 font-mono text-xs text-dim">
-          bu harita eski sürümden, slayt metni cihazda kayıtlı değil. soru ve not için bu haftanın pdf&apos;ini yeniden yükle.
+          bu harita eski sürümden, slayt metni cihazda kayıtlı değil. soru ve not için bu haftanın dosyasını yeniden yükle.
         </p>
       )}
 
@@ -388,7 +388,7 @@ function VizeSheet({ course, onClose }: { course: Course; onClose: () => void })
               <KlasikLinks big href={(z) => `/klasik?d=${course.id}&b=vize&z=${z}`} />
             </>
           ) : (
-            <p className="mt-5 font-mono text-xs text-dim">seçtiğin haftaların metni cihazda yok; pdf&apos;leri yeniden yükle.</p>
+            <p className="mt-5 font-mono text-xs text-dim">seçtiğin haftaların metni cihazda yok; dosyaları yeniden yükle.</p>
           )}
           {saved && usable.length > 0 && <NotLinks href={(m) => `/not?d=${course.id}&b=vize&m=${m}`} />}
         </>
