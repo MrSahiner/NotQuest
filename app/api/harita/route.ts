@@ -2,7 +2,6 @@
 // mod "donem": tüm dönemin notu → 4–8 bölüm (her biri haritada bir durak).
 // mod "hafta": tek haftanın slaytı → tek bölüm (haftanın başlığı, özeti, alt konuları, canavarı).
 
-import { checkQuota } from "@/lib/quota";
 import { cleanText, errorResponse, extractJson, generate, hasEnoughText, readBody, str } from "@/lib/ai";
 
 export const maxDuration = 60;
@@ -79,9 +78,6 @@ export async function POST(req: Request) {
   const text = cleanText(body.text);
   if (!hasEnoughText(text)) return Response.json({ error: "dosyada yeterli metin yok." }, { status: 400 });
   const hafta = body.mod === "hafta";
-
-  const limited = checkQuota(req, "harita");
-  if (limited) return limited;
 
   try {
     const raw = await generate("harita", hafta ? PROMPT_HAFTA : PROMPT_DONEM, text, hafta ? SCHEMA_HAFTA : SCHEMA_DONEM);
