@@ -16,6 +16,8 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   if (new URL(req.url).pathname.startsWith("/api/")) return;
+  // giriş dönüşündeki tek kullanımlık kod önbelleğe yazılmasın
+  if (new URL(req.url).searchParams.has("code")) return;
 
   event.respondWith(
     fetch(req)

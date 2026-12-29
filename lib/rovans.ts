@@ -6,6 +6,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { BattleQuestion } from "@/components/BossBattle";
+import { isaretle } from "./esitleme/gunluk";
 
 export type Donus = "ayni" | "yarali" | "ofkeli";
 export const DONUS: Donus = "ofkeli";
@@ -64,6 +65,22 @@ function writeMap(map: Record<string, Rovans>) {
   }
 }
 
+/** Bekleyen bütün rövanşlar (eşitleme için). */
+export function rovanslar(): Record<string, Rovans> {
+  return readMap();
+}
+
+/** Eşitlemeden gelen rövanşlar. Depolama doluysa hata fırlatır. */
+export function rovanslariDegistir(map: Record<string, Rovans>) {
+  localStorage.setItem(KEY, JSON.stringify(map));
+  window.dispatchEvent(new Event(EVENT));
+}
+
+export function rovanslariSil() {
+  localStorage.removeItem(KEY);
+  window.dispatchEvent(new Event(EVENT));
+}
+
 function subscribe(cb: () => void) {
   const onStorage = (e: StorageEvent) => e.key === KEY && cb();
   window.addEventListener("storage", onStorage);
@@ -83,12 +100,15 @@ export function saveRovans(courseId: string, boss: "vize" | "final", sorular: Ba
   const uniq = sorular.filter((s, i) => sorular.findIndex((x) => x.q === s.q) === i);
   if (!uniq.length) return;
   writeMap({ ...readMap(), [keyOf(courseId, boss)]: { sorular: uniq, zorluk, tarih: new Date().toISOString() } });
+  isaretle("rovans", [keyOf(courseId, boss)]);
 }
 
 export function clearRovans(courseId: string, boss: "vize" | "final") {
   const map = { ...readMap() };
   delete map[keyOf(courseId, boss)];
   writeMap(map);
+  // burada rövanş yoksa bile silme kaydı düşer: başka cihazda bekleyen eski rövanş da kapansın
+  isaretle("rovans", [keyOf(courseId, boss)], true);
 }
 
 /** Ders silinince rövanşları da gider. */
