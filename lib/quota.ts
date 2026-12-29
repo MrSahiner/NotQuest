@@ -6,9 +6,11 @@
 
 import type { Task } from "./ai";
 
+// Slayt yükleme (harita) sınırsız; kota sadece üretilen içerikte.
+type KotaTask = Exclude<Task, "harita">;
+
 // Rakamlar ilk haftanın kullanımına göre ayarlanacak. Ortam değişkeniyle ezilebilir: KOTA_SORU=40 gibi.
-const LIMITS: Record<Task, number> = {
-  harita: Number(process.env.KOTA_HARITA) || 8,
+const LIMITS: Record<KotaTask, number> = {
   soru: Number(process.env.KOTA_SORU) || 30,
   not: Number(process.env.KOTA_NOT) || 25,
   klasik: Number(process.env.KOTA_KLASIK) || 20, // klasik soru seti üretimi
@@ -29,7 +31,7 @@ function clientKey(req: Request): string {
 }
 
 /** Kota doluysa 429 cevabı döndürür, değilse sayacı artırıp null döndürür. */
-export function checkQuota(req: Request, task: Task): Response | null {
+export function checkQuota(req: Request, task: KotaTask): Response | null {
   const d = today();
   if (d !== day) {
     counts.clear();
