@@ -46,7 +46,7 @@ export default function SavasClient() {
       setState({ kind: "loading" });
       try {
         const text = await loadTargetText(target);
-        if (!text) return setState({ kind: "error", message: "bu haftanın slayt metni cihazda bulunamadı. pdf'i yeniden yükle." });
+        if (!text) return setState({ kind: "error", message: "bu haftanın slayt metni cihazda bulunamadı. dosyayı yeniden yükle." });
         const data = await post<{ sorular: BattleQuestion[] }>("/api/sorular", {
           text,
           zorluk: zorluk.id,

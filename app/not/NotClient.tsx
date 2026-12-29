@@ -45,7 +45,7 @@ export default function NotClient() {
       if (!note) {
         try {
           const text = await getText(bolum.id);
-          if (!text) throw new ApiError(`${bolum.hafta}. haftanın metni cihazda yok, pdf'i yeniden yükle.`);
+          if (!text) throw new ApiError(`${bolum.hafta}. haftanın metni cihazda yok, dosyayı yeniden yükle.`);
           const data = await post<{ not: string }>("/api/not", { text, mod: mod.id, baslik: bolum.baslik });
           note = data.not;
           cacheSet(key, note);

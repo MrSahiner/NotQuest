@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BelgeError, extractText, KABUL, turHatasi } from "@/lib/belge";
 import { ApiError, post } from "@/lib/client";
 import {
   addBolumler,
@@ -11,7 +12,6 @@ import {
   useCourses,
   type Bolum,
 } from "@/lib/courses";
-import { extractPdfText } from "@/lib/pdf";
 import { putText, slicePages } from "@/lib/textStore";
 
 const MAX_MB = 25;
@@ -56,41 +56,45 @@ export default function UploadPage() {
     setPickError("");
     setStep({ kind: "idle" });
     if (!f) return;
-    if (f.type !== "application/pdf") return setPickError("şimdilik sadece pdf. fotoğraf desteği yakında.");
+    const hata = turHatasi(f);
+    if (hata) return setPickError(hata);
     if (f.size > MAX_MB * 1024 * 1024) return setPickError(`dosya ${MAX_MB} mb'tan büyük.`);
     setFile(f);
   }
 
   async function build() {
     if (!file || busy) return;
-    const dosya = file.name.replace(/\.pdf$/i, "");
-    let pdf;
+    const dosya = file.name.replace(/\.[a-z0-9]+$/i, "");
+    let belge;
     try {
       setStep({ kind: "reading", done: 0, total: 0 });
-      pdf = await extractPdfText(file, (done, total) => setStep({ kind: "reading", done, total }));
-    } catch {
-      return setStep({ kind: "error", message: "pdf açılamadı. dosya bozuk ya da şifreli olabilir." });
-    }
-    if (pdf.chars < 300) {
+      belge = await extractText(file, (done, total) => setStep({ kind: "reading", done, total }));
+    } catch (e) {
       return setStep({
         kind: "error",
-        message: "bu pdf'te okunacak metin yok, taranmış olabilir. şimdilik metinli pdf'ler çalışıyor.",
+        message: e instanceof BelgeError ? e.message : "dosya açılamadı. bozuk ya da şifreli olabilir.",
+      });
+    }
+    if (belge.chars < 300) {
+      return setStep({
+        kind: "error",
+        message: "bu dosyada yeterli metin yok; taranmış ya da resimlerden oluşuyor olabilir. şimdilik metinli dosyalar çalışıyor.",
       });
     }
 
     setTick(0);
-    setStep({ kind: "thinking", pages: pdf.pages });
+    setStep({ kind: "thinking", pages: belge.pages });
     try {
       if (kapsam === "hafta") {
-        const data = await post<{ ders: string; unite: Unite }>("/api/harita", { text: pdf.text, mod: "hafta" });
+        const data = await post<{ ders: string; unite: Unite }>("/api/harita", { text: belge.text, mod: "hafta" });
         const c = course ?? createCourse(data.ders);
-        const b: Bolum = { id: crypto.randomUUID(), hafta: weekNo, dosya, metin: true, ...data.unite, sayfalar: data.unite.sayfalar || `1–${pdf.pages}` };
-        await putText(b.id, pdf.text);
+        const b: Bolum = { id: crypto.randomUUID(), hafta: weekNo, dosya, metin: true, ...data.unite, sayfalar: data.unite.sayfalar || `1–${belge.pages}` };
+        await putText(b.id, belge.text);
         addBolumler(c.id, [b], data.ders);
         setActiveCourse(c.id);
       } else {
         const data = await post<{ ders: string; ozet: string; uniteler: Unite[] }>("/api/harita", {
-          text: pdf.text,
+          text: belge.text,
           mod: "donem",
         });
         const c = course ?? createCourse(data.ders, data.ozet);
@@ -98,7 +102,7 @@ export default function UploadPage() {
         const bolumler: Bolum[] = [];
         for (const [i, u] of data.uniteler.entries()) {
           const b: Bolum = { id: crypto.randomUUID(), hafta: start + i, dosya, metin: true, ...u };
-          await putText(b.id, slicePages(pdf.text, u.sayfalar));
+          await putText(b.id, slicePages(belge.text, u.sayfalar));
           bolumler.push(b);
         }
         addBolumler(c.id, bolumler, data.ders, data.ozet);
@@ -161,8 +165,8 @@ export default function UploadPage() {
         <p className="mt-2 font-mono text-[11px] text-hl">{weekNo}. hafta zaten var, yenisiyle değiştirilecek.</p>
       )}
 
-      {/* 3. pdf */}
-      <p className="mt-7 font-mono text-xs text-dim">3 · pdf</p>
+      {/* 3. dosya */}
+      <p className="mt-7 font-mono text-xs text-dim">3 · dosya</p>
       <button
         type="button"
         disabled={busy}
@@ -182,13 +186,13 @@ export default function UploadPage() {
         }`}
       >
         <span className="text-4xl leading-none">＋</span>
-        <span className="text-lg font-bold">{kapsam === "hafta" ? "haftanın slaytı (pdf)" : "dönemin notu (pdf)"}</span>
-        <span className="font-mono text-xs text-dim">en fazla {MAX_MB} mb</span>
+        <span className="text-lg font-bold">{kapsam === "hafta" ? "haftanın slaytı" : "dönemin notu"}</span>
+        <span className="font-mono text-xs text-dim">pdf, powerpoint, word, odp, odt, txt, md · en fazla {MAX_MB} mb</span>
       </button>
       <input
         ref={input}
         type="file"
-        accept="application/pdf"
+        accept={KABUL}
         className="hidden"
         onChange={(e) => {
           pick(e.target.files?.[0]);
@@ -197,7 +201,7 @@ export default function UploadPage() {
       />
 
       <p className="mt-3 font-mono text-[11px] leading-relaxed text-dim">
-        pdf&apos;in kendisi yüklenmez; sadece içindeki metin yapay zekaya (google gemini) gider. ücretsiz sürümde bu metin
+        dosyanın kendisi yüklenmez; sadece içindeki metin yapay zekaya (google gemini) gider. ücretsiz sürümde bu metin
         google&apos;ın hizmetini geliştirmek için kullanılabilir, o yüzden kişisel bilgi içeren dosya yükleme.
       </p>
 
@@ -257,7 +261,7 @@ function Progress({ step, tick }: { step: Step; tick: number }) {
         {reading
           ? step.total > 0
             ? `sayfalar okunuyor · ${step.done}/${step.total}`
-            : "pdf açılıyor"
+            : "dosya açılıyor"
           : `${THINKING[tick % THINKING.length]}…`}
       </p>
       {step.kind === "thinking" && <p className="mt-1 font-mono text-xs text-dim">{step.pages} sayfa yapay zekada</p>}

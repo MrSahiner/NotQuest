@@ -16,6 +16,7 @@ http://localhost:3000 adresinde açılır.
 - `app/page.tsx`: harita (dersin bölümleri, son durak final boss)
 - `app/oyun/[unit]`: boss savaşı
 - `app/yukle`: not yükleme (yapay zeka kısmı gün 4'te)
+- `lib/belge.ts`: pdf, pptx, docx, odp, odt, txt ve md dosyalarının metnini tarayıcıda çıkarır
 - `lib/config.ts`: uygulamanın adı, tek yerden değişir
 - `lib/demo.ts`: örnek ders (bulut bilişim)
 - `lib/rovans.ts`: final boss (vize/final) seni yenerse yanlış yaptığın sorular rövanşa kalır; boss'un nasıl döneceği `DONUS` ayarında (gün 16 oylaması)
