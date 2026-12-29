@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { BelgeError, extractText, KABUL, turHatasi } from "@/lib/belge";
 import { ApiError, post } from "@/lib/client";
 import {
@@ -108,7 +108,15 @@ export default function UploadPage() {
         addBolumler(c.id, bolumler, data.ders, data.ozet);
         setActiveCourse(c.id);
       }
-      router.push("/");
+      // Next bu sayfayı çıkınca silmiyor, gizleyip durumunu saklıyor. Sıfırlanmazsa geri dönünce
+      // ekran son yüklemede kilitli kalır. Geçişle aynı anda yapılıyor ki boş form bir an görünmesin.
+      startTransition(() => {
+        router.push("/");
+        setFile(null);
+        setStep({ kind: "idle" });
+        setCourseId(null);
+        setHafta(null);
+      });
     } catch (e) {
       setStep({ kind: "error", message: e instanceof ApiError ? e.message : "bir şeyler ters gitti, bir daha dene." });
     }
