@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import BottomNav from "@/components/BottomNav";
+import Esitleme from "@/components/Esitleme";
 import SwRegister from "@/components/SwRegister";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 import { TEMA_RENGI, TEMA_SCRIPT } from "@/lib/tema";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <BottomNav />
         <SwRegister />
+        <Esitleme />
       </body>
     </html>
   );

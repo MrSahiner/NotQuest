@@ -28,12 +28,36 @@ export async function putText(id: string, text: string) {
   await tx("readwrite", (s) => s.put(text, id));
 }
 
-export async function getText(id: string): Promise<string | null> {
+/** Metnin yalnızca bu cihazdaki hali. */
+export async function yerelMetin(id: string): Promise<string | null> {
   try {
     const v = await tx<unknown>("readonly", (s) => s.get(id));
     return typeof v === "string" ? v : null;
   } catch {
     return null;
+  }
+}
+
+let kaynak: ((id: string) => Promise<string | null>) | null = null;
+
+/** Metin cihazda yoksa nereden isteneceği (hesap varsa eşitleme verir). */
+export function metinKaynagi(fn: (id: string) => Promise<string | null>) {
+  kaynak = fn;
+}
+
+export async function getText(id: string): Promise<string | null> {
+  return (await yerelMetin(id)) ?? (await kaynak?.(id).catch(() => null)) ?? null;
+}
+
+export async function metinIdleri(): Promise<string[]> {
+  return (await tx<IDBValidKey[]>("readonly", (s) => s.getAllKeys())).map(String);
+}
+
+export async function metinleriSil() {
+  try {
+    await tx("readwrite", (s) => s.clear());
+  } catch {
+    // sessizce geç
   }
 }
 

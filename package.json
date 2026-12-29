@@ -6,9 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test \"tests/*.test.ts\""
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "fflate": "^0.8.4",
     "next": "16.4.6",
     "pdfjs-dist": "^6.5.438",

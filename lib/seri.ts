@@ -6,10 +6,11 @@
 // Zor zorlukta bir boss yenince 1 kalkan kazanılır (en fazla KALKAN_MAX tutulur), kaçırılan bir gün onu harcar.
 // KALKAN_KURALI'ndan önceki günler eski kuralla (haftada bir kendiliğinden gelen kalkan) hesaplanır,
 // böylece o güne kadar kurulmuş seriler bozulmaz; o haftanın kullanılmamış kalkanı yeni kurala devreder.
-// Veri bu cihazda: boss yendiğin günler ve zor boss yendiğin günler (yerel tarih). Seri ve kalkan bu iki
+// Veri bu cihazda (hesap varsa eşitlenir): boss yendiğin günler ve zor boss yendiğin günler (yerel tarih). Seri ve kalkan bu iki
 // listeden her seferinde hesaplanır, ayrıca saklanmaz.
 
 import { useSyncExternalStore } from "react";
+import { isaretle } from "./esitleme/gunluk";
 
 export type Kacirma = "sifirla" | "kalkan";
 export const KACIRMA: Kacirma = "kalkan";
@@ -148,12 +149,31 @@ function ekle(key: string, day: string): boolean {
   return true;
 }
 
+/** Boss yenilen günler ve zor günler (eşitleme için). */
+export function seriGunleri() {
+  return { gunler: parse(readKey(KEY)), zorGunler: parse(readKey(ZOR_KEY)) };
+}
+
+/** Eşitlemeden gelen günler. */
+export function seriGunleriniDegistir(gunler: string[], zorGunler: string[]) {
+  localStorage.setItem(KEY, JSON.stringify(gunler.slice(-400)));
+  localStorage.setItem(ZOR_KEY, JSON.stringify(zorGunler.slice(-400)));
+  window.dispatchEvent(new Event(EVENT));
+}
+
+export function seriSil() {
+  [KEY, ZOR_KEY].forEach((k) => localStorage.removeItem(k));
+  window.dispatchEvent(new Event(EVENT));
+}
+
 /** Bugünü boss yenilen günlere ekler; zor boss'sa kalkan için zor günlere de. */
 export function recordWin(zor = false, now = new Date()) {
   const today = dayKey(now);
   try {
     const a = ekle(KEY, today);
     const b = zor && ekle(ZOR_KEY, today);
+    if (a) isaretle("gun", [today]);
+    if (b) isaretle("zor", [today]);
     if (a || b) window.dispatchEvent(new Event(EVENT));
   } catch {
     // depolama kapalıysa seri tutulmaz

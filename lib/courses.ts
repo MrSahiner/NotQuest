@@ -2,9 +2,12 @@
 
 // Ders → hafta yapısı. Her ders bir harita; her hafta (ya da dönem notundan çıkan her bölüm)
 // haritada bir durak. Sonda iki final boss: vize (öğrencinin seçtiği haftalar) ve final (hepsi).
-// Her şey bu cihazda (localStorage + metinler IndexedDB'de). Hesap ve senkron sonraki aşama.
+// Çalışma kopyası bu cihazda (localStorage + metinler IndexedDB'de). Hesap varsa değişiklikler isaretle() ile
+// eşitleme günlüğüne düşer (lib/esitleme).
 
 import { useSyncExternalStore } from "react";
+import { cacheDelSahip } from "./client";
+import { isaretle } from "./esitleme/gunluk";
 import { deleteText } from "./textStore";
 
 export type Bolum = {
@@ -106,6 +109,20 @@ function write(list: Course[]) {
   listeners.forEach((l) => l());
 }
 
+/** Eşitlemeden gelen dersler. Depolama doluysa hata fırlatır (eşitleme yarım kalmasın). */
+export function dersleriDegistir(list: Course[]) {
+  const raw = JSON.stringify(list);
+  if (raw === localStorage.getItem(KEY)) return;
+  localStorage.setItem(KEY, raw);
+  listeners.forEach((l) => l());
+}
+
+/** Çıkışta: cihazdaki dersler gider (eski sürümün haritaları da; yoksa yeniden derse çevrilirler). */
+export function dersleriSil() {
+  [KEY, OLD_KEY, ACTIVE].forEach((k) => localStorage.removeItem(k));
+  listeners.forEach((l) => l());
+}
+
 function subscribe(cb: () => void) {
   listeners.add(cb);
   const onStorage = (e: StorageEvent) => e.key === KEY && cb();
@@ -153,9 +170,16 @@ function update(id: string, fn: (c: Course) => Course) {
   write(next);
 }
 
+/** Silinen bölümlerin (ya da dersin) slayt metni, soruları ve notları cihazda kalmasın. */
+export function icerigiSil(ids: string[]) {
+  ids.forEach((id) => deleteText(id));
+  cacheDelSahip(ids);
+}
+
 export function createCourse(ders: string, ozet = ""): Course {
   const c: Course = { id: crypto.randomUUID(), ders, ozet, bolumler: [], vize: [], temiz: [], tarih: new Date().toISOString() };
   write([c, ...read()]);
+  isaretle("ders", [c.id]);
   return c;
 }
 
@@ -165,7 +189,8 @@ export function addBolumler(courseId: string, bolumler: Bolum[], ders?: string, 
   const c = list.find((x) => x.id === courseId);
   if (!c) return;
   const replaced = new Set(bolumler.map((b) => b.hafta));
-  c.bolumler.filter((b) => replaced.has(b.hafta)).forEach((b) => deleteText(b.id));
+  const eskiler = c.bolumler.filter((b) => replaced.has(b.hafta)).map((b) => b.id);
+  icerigiSil(eskiler);
   const merged = [...c.bolumler.filter((b) => !replaced.has(b.hafta)), ...bolumler].sort((a, b) => a.hafta - b.hafta);
   const updated: Course = {
     ...c,
@@ -175,6 +200,9 @@ export function addBolumler(courseId: string, bolumler: Bolum[], ders?: string, 
     tarih: new Date().toISOString(),
   };
   write([updated, ...list.filter((x) => x.id !== courseId)]);
+  isaretle("ders", [courseId]);
+  isaretle("bolum", eskiler, true);
+  isaretle("bolum", bolumler.map((b) => b.id));
 }
 
 export function nextHafta(c: Course | undefined): number {
@@ -183,25 +211,30 @@ export function nextHafta(c: Course | undefined): number {
 
 export function setVize(courseId: string, haftalar: number[]) {
   update(courseId, (c) => ({ ...c, vize: [...new Set(haftalar)].sort((a, b) => a - b) }));
+  isaretle("vize", [courseId]);
 }
 
 export function markTemiz(courseId: string, key: string) {
   update(courseId, (c) => (c.temiz.includes(key) ? c : { ...c, temiz: [...c.temiz, key] }));
+  isaretle("boss", [`${courseId}:${key}`]);
 }
 
 export function renameCourse(courseId: string, ders: string) {
   update(courseId, (c) => ({ ...c, ders }));
+  isaretle("ders", [courseId]);
 }
 
 export function deleteBolum(courseId: string, bolumId: string) {
-  deleteText(bolumId);
+  icerigiSil([bolumId]);
   update(courseId, (c) => ({ ...c, bolumler: c.bolumler.filter((b) => b.id !== bolumId) }));
+  isaretle("bolum", [bolumId], true);
 }
 
 export function deleteCourse(courseId: string) {
   const c = getCourse(courseId);
-  c?.bolumler.forEach((b) => deleteText(b.id));
+  icerigiSil([courseId, ...(c?.bolumler.map((b) => b.id) ?? [])]);
   write(read().filter((x) => x.id !== courseId));
+  isaretle("ders", [courseId], true);
 }
 
 /** Vize/final için hangi bölümlerin dahil olduğu. */

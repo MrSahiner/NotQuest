@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState } from "react";
+import { useCihazBagli } from "@/components/Esitleme";
 import { BelgeError, extractText, KABUL, turHatasi } from "@/lib/belge";
 import { ApiError, post } from "@/lib/client";
 import {
@@ -30,6 +31,7 @@ const NEW = "__yeni";
 export default function UploadPage() {
   const router = useRouter();
   const courses = useCourses() ?? [];
+  const hesapli = useCihazBagli();
   const input = useRef<HTMLInputElement>(null);
   const [courseId, setCourseId] = useState<string | null>(null);
   const [kapsam, setKapsam] = useState<"hafta" | "donem">("hafta");
@@ -209,8 +211,9 @@ export default function UploadPage() {
       />
 
       <p className="mt-3 font-mono text-[11px] leading-relaxed text-dim">
-        dosyanın kendisi yüklenmez; sadece içindeki metin yapay zekaya (google gemini) gider. ücretsiz sürümde bu metin
-        google&apos;ın hizmetini geliştirmek için kullanılabilir, o yüzden kişisel bilgi içeren dosya yükleme.
+        dosyanın kendisi yüklenmez; {hesapli ? "içindeki metin hesabında saklanır (diğer cihazlarında da açılsın diye) ve" : "sadece içindeki metin"}{" "}
+        yapay zekaya (google gemini) gider. ücretsiz sürümde bu metin google&apos;ın hizmetini geliştirmek için kullanılabilir,
+        o yüzden kişisel bilgi içeren dosya yükleme.
       </p>
 
       {pickError && <p className="mt-4 font-mono text-sm text-red">{pickError}</p>}
