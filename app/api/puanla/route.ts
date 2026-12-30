@@ -39,7 +39,7 @@ Her anahtar nokta için, aynı sırayla, şunlardan birini yaz:
 Ayrıca:
 - hata: cevapta açıkça yanlış bir bilgi varsa onu tek cümleyle düzelt; yoksa boş bırak.
 - geri: öğrenciye tek cümlelik, cesaretlendirici ve somut geri bildirim (neyi eksik bıraktı, neyi iyi yaptı). En fazla 25 kelime.
-Türkçe ve küçük harfle yaz. Sadece JSON döndür.`;
+Türkçe ve küçük harfle yaz. Formülleri LaTeX ($...$) kullanmadan düz metinle yaz (S = 1 - W, x²). Sadece JSON döndür.`;
 }
 
 function toDurum(v: unknown): Durum {

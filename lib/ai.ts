@@ -2,6 +2,7 @@
 // GEMINI_MODEL hepsi için varsayılan, GEMINI_MODEL_SORU / GEMINI_MODEL_NOT görev bazında ezer
 // (klasik soru üretimi ve puanlama da GEMINI_MODEL_SORU'yu kullanır).
 // Anahtar Vercel'deki GEMINI_API_KEY ortam değişkeninden gelir, tarayıcıya hiç gitmez.
+import { formulDuzDerin } from "./formul";
 
 export type Task = "harita" | "soru" | "not" | "klasik" | "puan";
 
@@ -124,7 +125,8 @@ export function extractJson(raw: string): unknown {
   const end = s.lastIndexOf(open === "{" ? "}" : "]");
   if (end < 0) return null;
   try {
-    return JSON.parse(s.slice(start, end + 1));
+    // LaTeX formüller ($S = 1 - W$) ekranda ham kalmasın
+    return formulDuzDerin(JSON.parse(s.slice(start, end + 1)));
   } catch {
     return null;
   }
