@@ -1,7 +1,8 @@
 // Yüklenen belgenin metnini tarayıcıda çıkarır. Dosyanın kendisi cihazdan çıkmaz, sadece metni gider.
-// pdf → lib/pdf.ts · pptx, docx, odp, odt → zip içindeki xml · txt, md → düz metin
+// pdf → lib/pdf.ts · ppt, pps → lib/ppt.ts · pptx, docx, odp, odt → zip içindeki xml · txt, md → düz metin
 
 import { extractPdfText } from "./pdf";
+import { oleMi, pptMetni, PptError } from "./ppt";
 
 export type BelgeMetni = { pages: number; text: string; chars: number };
 type Ilerleme = (done: number, total: number) => void;
@@ -17,8 +18,8 @@ const SAYFA_CHARS = 2_500;
 // Açılınca devasa olan bozuk/kötü niyetli zip'lere karşı: okunan xml'lerin toplam boyutu.
 const MAX_XML = 150 * 1024 * 1024;
 
-const UZANTILAR = ["pdf", "pptx", "ppsx", "docx", "odp", "odt", "txt", "md"];
-const ESKI: Record<string, string> = { ppt: "pptx", pps: "pptx", doc: "docx" };
+const UZANTILAR = ["pdf", "pptx", "ppsx", "ppt", "pps", "docx", "odp", "odt", "txt", "md"];
+const ESKI: Record<string, string> = { doc: "docx" };
 
 /** Dosya seçicinin accept değeri. Bazı telefonlar uzantıyı tanımadığı için MIME türleri de var. */
 export const KABUL = [
@@ -26,6 +27,7 @@ export const KABUL = [
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+  "application/vnd.ms-powerpoint",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.oasis.opendocument.presentation",
   "application/vnd.oasis.opendocument.text",
@@ -43,7 +45,7 @@ export function turHatasi(file: File): string | null {
   const u = uzanti(file);
   if (UZANTILAR.includes(u)) return null;
   if (Object.hasOwn(ESKI, u)) return `.${u} eski bir biçim. dosyayı açıp .${ESKI[u]} ya da pdf olarak kaydet, onu yükle.`;
-  return "bu dosya türü okunamıyor. pdf, powerpoint (pptx), word (docx), odp, odt, txt ya da md yükle.";
+  return "bu dosya türü okunamıyor. pdf, powerpoint (ppt, pptx), word (docx), odp, odt, txt ya da md yükle.";
 }
 
 export async function extractText(file: File, onPage?: Ilerleme): Promise<BelgeMetni> {
@@ -55,6 +57,13 @@ export async function extractText(file: File, onPage?: Ilerleme): Promise<BelgeM
 async function oku(u: string, data: Uint8Array, onPage?: Ilerleme): Promise<string[]> {
   if (u === "txt" || u === "md") return sayfalaraBol(metinCoz(data));
 
+  if ((u === "ppt" || u === "pps") && oleMi(data)) {
+    try {
+      return await pptMetni(data, onPage);
+    } catch (e) {
+      throw e instanceof PptError ? new BelgeError(e.message) : e;
+    }
+  }
   // Office, parola konan dosyayı zip değil eski OLE kabına koyar
   if (data[0] === 0xd0 && data[1] === 0xcf) {
     throw new BelgeError("dosya şifreli ya da eski biçimde. parolasını kaldırıp yeniden kaydet, sonra yükle.");
