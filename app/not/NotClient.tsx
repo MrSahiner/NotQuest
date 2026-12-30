@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { NOT_MOD } from "@/components/CourseView";
 import { ApiError, cacheDel, cacheGet, cacheSet, post } from "@/lib/client";
 import { useCourses } from "@/lib/courses";
+import { formulDuz } from "@/lib/formul";
 import { Markdown } from "@/lib/md";
 import { resolveTarget } from "@/lib/target";
 import { getText } from "@/lib/textStore";
@@ -147,7 +148,8 @@ export default function NotClient() {
           <button
             onClick={async () => {
               try {
-                await navigator.clipboard.writeText(state.text);
+                // eski notlarda kalmış $...$ formüller de düz metin kopyalansın
+                await navigator.clipboard.writeText(formulDuz(state.text));
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
               } catch {}
@@ -156,7 +158,7 @@ export default function NotClient() {
           >
             {copied ? "kopyalandı ✓" : "kopyala"}
           </button>
-          <button onClick={() => window.print()} className="px-btn bg-hl py-3 font-bold text-on">
+          <button onClick={() => yazdir(`${course.ders} - ${target.label} - ${mod.label} not`)} className="px-btn bg-hl py-3 font-bold text-on">
             pdf indir
           </button>
           <button
@@ -169,4 +171,18 @@ export default function NotClient() {
       )}
     </article>
   );
+}
+
+/** Tarayıcı pdf dosyasına sayfa başlığını ad olarak verir; her not "notquest.pdf" olmasın diye geçici olarak değişir. */
+function yazdir(ad: string) {
+  const eski = document.title;
+  document.title = ad.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  const geriAl = () => {
+    document.title = eski;
+    window.removeEventListener("afterprint", geriAl);
+  };
+  window.addEventListener("afterprint", geriAl);
+  window.print();
+  // afterprint gelmeyen tarayıcılar için
+  setTimeout(geriAl, 60_000);
 }

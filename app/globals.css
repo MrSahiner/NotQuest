@@ -202,4 +202,24 @@ body {
     padding: 0 !important;
     max-width: none !important;
   }
+  /* başlık sayfanın dibinde tek başına kalmasın; madde ve tablo satırı ikiye bölünmesin */
+  .note h2,
+  .note h3,
+  .note h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .note li,
+  .note tr,
+  .note p {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .note thead {
+    display: table-header-group;
+  }
+}
+
+@page {
+  margin: 16mm 14mm;
 }
