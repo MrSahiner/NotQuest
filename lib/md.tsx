@@ -1,7 +1,9 @@
 // Yapay zekanın yazdığı notu gösteren küçük markdown okuyucu.
 // Sadece notlarda kullandığımız öğeler: #, ##, ### başlık, - madde, **kalın**, | tablo |, paragraf.
+// $...$ formüller düz metne çevrilir (lib/formul.ts).
 
 import type { ReactNode } from "react";
+import { formulDuz } from "./formul";
 
 function inline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
@@ -18,7 +20,8 @@ const cells = (line: string) =>
     .map((c) => c.trim());
 
 export function Markdown({ text }: { text: string }) {
-  const lines = text.split("\n");
+  // eski notlarda kalmış LaTeX formüller de düzelsin
+  const lines = formulDuz(text).split("\n");
   const out: ReactNode[] = [];
   let i = 0;
   while (i < lines.length) {

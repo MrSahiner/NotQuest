@@ -5,6 +5,7 @@
 
 import { checkQuota } from "@/lib/quota";
 import { cleanText, errorResponse, generate, hasEnoughText, readBody, str } from "@/lib/ai";
+import { formulDuz } from "@/lib/formul";
 
 export const maxDuration = 60;
 
@@ -35,7 +36,8 @@ Biçim kuralları:
 - Belge başlığı (# ) yazma, giriş ya da kapanış cümlesi yazma; doğrudan nota başla.
 - Önemli yerlerde sayfa numarasını parantezle ver: (s. 12).
 - Sadece metindeki bilgileri kullan, metinde olmayan bilgi uydurma.
-- Türkçe yaz ve Türkçe karakterleri (ç, ğ, ı, İ, ö, ş, ü) koru.`;
+- Türkçe yaz ve Türkçe karakterleri (ç, ğ, ı, İ, ö, ş, ü) koru.
+- Formül ve sembolleri LaTeX ($...$, \\frac gibi) kullanmadan düz metinle yaz: S = 1 - W, x², H₂O, a/b, ≤.`;
 }
 
 export async function POST(req: Request) {
@@ -50,7 +52,7 @@ export async function POST(req: Request) {
 
   try {
     const raw = await generate("not", prompt(mod, str(body.baslik, 80)), text);
-    const not = raw.replace(/^```(?:markdown|md)?\s*/i, "").replace(/```\s*$/, "").trim();
+    const not = formulDuz(raw).replace(/^```(?:markdown|md)?\s*/i, "").replace(/```\s*$/, "").trim();
     if (not.length < 80) return Response.json({ error: "yapay zeka notu yazamadı, bir daha dene." }, { status: 502 });
     return Response.json({ mod, not });
   } catch (e) {

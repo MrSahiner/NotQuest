@@ -54,6 +54,7 @@ Kurallar:
 - Sorular bölümün farklı alt konularına dağılsın, aynı şeyi iki kez sorma.
 - Evet/hayır ile ya da tek kelimeyle cevaplanan soru yazma.
 - Her şey Türkçe ve küçük harfle; Türkçe karakterleri (ç, ğ, ı, İ, ö, ş, ü) koru.
+- Formül ve sembolleri LaTeX ($...$, \\frac gibi) kullanmadan düz metinle yaz: S = 1 - W, x², H₂O, a/b, ≤.
 - Sadece JSON döndür.`;
 }
 
